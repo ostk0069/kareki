@@ -56,8 +56,8 @@ abstract class $className {
   final implementations = messages.keys
       .map(
         (name) => methods.containsKey(name)
-            ? "@override String $name(${methods[name]}) => '$name';"
-            : "@override String get $name => '$name';",
+            ? "@override String $name(${methods[name]}) => r'$name';"
+            : "@override String get $name => r'$name';",
       )
       .join('\n');
   workspace.write('$base$outputDir/$localeFile', '''

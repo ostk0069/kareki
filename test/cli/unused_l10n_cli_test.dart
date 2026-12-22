@@ -73,6 +73,29 @@ void main() {
     expect((await run(['--rule', 'unused_l10n'])).exitCode, 0);
   });
 
+  test(r'accepts ARB keys containing $', () async {
+    writeL10n(
+      workspace,
+      messages: const {r'card$Title': 'Title', r'card$Dead': 'Dead'},
+    );
+    workspace.write(
+      'lib/main.dart',
+      "import 'l10n/app_localizations.dart';\n"
+          r'void main() { print(AppLocalizations.of(Object()).card$Title); }',
+    );
+    final result = await runInProcess([
+      '--rule',
+      'unused_l10n',
+      '--format',
+      'json',
+    ]);
+    expect(result.exitCode, 1, reason: result.stderr);
+    final json = jsonDecode(result.stdout) as Map<String, dynamic>;
+    final findings = (json['findings'] as List).cast<Map<String, dynamic>>();
+    expect(findings, hasLength(1));
+    expect(findings.single['message'], contains(r'card$Dead'));
+  });
+
   test('baseline suppresses keys and doctor detects stale entries', () async {
     final written = await runInProcess([
       '--rule',
