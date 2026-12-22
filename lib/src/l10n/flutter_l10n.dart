@@ -167,7 +167,7 @@ Map<String, L10nKey> _readArb(File file) {
   for (final node in document.nodes.keys.cast<YamlScalar>()) {
     final name = node.value as String;
     if (name.startsWith('@')) continue;
-    if (!RegExp(r'^[a-zA-Z][a-zA-Z0-9_]*$').hasMatch(name) ||
+    if (!RegExp(r'^[a-zA-Z][a-zA-Z0-9_$]*$').hasMatch(name) ||
         decoded[name] is! String) {
       throw FormatException(
         '${file.path}: Invalid translation key or value: $name.',
