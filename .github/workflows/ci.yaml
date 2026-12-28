@@ -36,6 +36,8 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dart-lang/setup-dart@v1.9.0
         with:
@@ -44,8 +46,8 @@ jobs:
       - name: Print versions
         run: dart --version
 
-      - name: Resolve dependencies
-        run: dart pub get
+      - name: Resolve latest compatible dependencies
+        run: dart pub upgrade
 
       - name: Check formatting
         if: matrix.sdk == 'stable'
@@ -89,6 +91,8 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dart-lang/setup-dart@v1.9.0
         with:
@@ -96,7 +100,9 @@ jobs:
 
       - name: Resolve minimum analyzer
         if: matrix.boundary == 'minimum 10.2.0'
-        run: dart pub add analyzer:10.2.0
+        run: |
+          rm pubspec.lock
+          dart pub add analyzer:10.2.0
 
       - name: Resolve latest allowed analyzer
         if: matrix.boundary == 'latest allowed'
@@ -127,13 +133,15 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: stable
 
-      - name: Resolve dependencies
-        run: dart pub get
+      - name: Resolve latest compatible dependencies
+        run: dart pub upgrade
 
       - name: Resolve l10n consumer fixtures
         run: dart pub get --directory test/fixtures/l10n_consumers --enforce-lockfile
@@ -152,13 +160,15 @@ jobs:
           egress-policy: audit
 
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: dart-lang/setup-dart@v1.9.0
         with:
-          sdk: stable
+          sdk: 3.14.5
 
-      - name: Resolve dependencies
-        run: dart pub get
+      - name: Verify locked dependencies
+        run: dart pub get --enforce-lockfile --no-example
 
       - name: Validate package for pub.dev
         # Catches .pubignore gaps, missing LICENSE/README, pub score
@@ -179,6 +189,8 @@ jobs:
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Prepare Flutter SDK
         env:
           FLUTTER_REF: ${{ matrix.flutter }}
@@ -187,8 +199,8 @@ jobs:
           "$RUNNER_TEMP/flutter/bin/flutter" --version
           "$RUNNER_TEMP/flutter/bin/dart" --version
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-      - name: Resolve kareki dependencies
-        run: dart pub get
+      - name: Resolve latest compatible kareki dependencies
+        run: dart pub upgrade
       - name: Test actual generated localization APIs
         env:
           KAREKI_FLUTTER_BIN: ${{ runner.temp }}/flutter/bin/flutter
