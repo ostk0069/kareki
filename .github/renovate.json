@@ -11,6 +11,12 @@
   "minimumReleaseAge": "7 days",
   "packageRules": [
     {
+      "description": "Pin step actions through the workflow lockfile.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "pinDigests": false
+    },
+    {
       "description": "Track the Hugo theme declared as an indirect Go module.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["indirect"],
