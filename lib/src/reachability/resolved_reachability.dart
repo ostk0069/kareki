@@ -38,6 +38,7 @@ class ResolvedReachability {
   ResolvedReachability._(
     this.reachable,
     this.productionReachable,
+    this.testOnlyPublic,
     this.warnings,
     this.argumentUsage,
     this.uncertainCallables,
@@ -51,6 +52,7 @@ class ResolvedReachability {
 
   final Set<DeclarationRecord> reachable;
   final Set<DeclarationRecord> productionReachable;
+  final Set<DeclarationRecord> testOnlyPublic;
   final List<String> warnings;
   final Map<DeclarationRecord, CallSiteUsage> argumentUsage;
   final Set<DeclarationRecord> uncertainCallables;
@@ -70,6 +72,7 @@ class ResolvedReachability {
     required Map<String, String> packageRoots,
     bool trackArguments = false,
     bool trackAssets = false,
+    bool trackTestOnlyPublic = false,
     List<FlutterL10n> localizations = const [],
     List<FlutterAsset> assets = const [],
     String? sdkPath,
@@ -80,7 +83,20 @@ class ResolvedReachability {
           'Generated localization APIs were not collected; run flutter gen-l10n.',
         ]);
       }
-      return ResolvedReachability._({}, {}, [], {}, {}, {}, {}, {}, {}, [], {});
+      return ResolvedReachability._(
+        {},
+        {},
+        {},
+        [],
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        [],
+        {},
+      );
     }
     final assetDependencies = <String, Set<String>>{};
     final presets = PresetRegistry(
@@ -92,6 +108,7 @@ class ResolvedReachability {
       generatedPaths,
       packageRoots,
       trackArguments: trackArguments,
+      trackTestOnlyPublic: trackTestOnlyPublic,
       keepDriftColumns: presets.keepDriftColumns,
       keepFreezedFactories: presets.keepFreezedFactories,
     );
@@ -185,6 +202,13 @@ class ResolvedReachability {
                 .lineNumber;
             problems.add('${file.path}:$line: ${diagnostic.message}');
           }
+          if (trackTestOnlyPublic) {
+            final library = unit.libraryElement;
+            final libraryPath = graph.canonical(
+              library.firstFragment.source.fullName,
+            );
+            graph.libraries[libraryPath] = library;
+          }
           unit.unit.accept(_ResolvedVisitor(graph, path, file));
           if (localizations.isNotEmpty) l10n.visit(path, unit.unit);
           if (assets.isNotEmpty) {
@@ -241,6 +265,9 @@ class ResolvedReachability {
           for (final entry in graph.recordIds.entries)
             if (production.contains(entry.value)) entry.key,
         },
+        trackTestOnlyPublic
+            ? graph.testOnlyPublic(production, entryPoints.wholeFilePaths)
+            : {},
         graph.warnings.toList()..sort(),
         {
           for (final entry in graph.recordIds.entries)
@@ -322,6 +349,7 @@ class _ResolvedGraph {
     Set<String> generatedPaths,
     this.packageRoots, {
     required this.trackArguments,
+    required this.trackTestOnlyPublic,
     required this.keepDriftColumns,
     required this.keepFreezedFactories,
   }) {
@@ -340,6 +368,7 @@ class _ResolvedGraph {
 
   final Map<String, String> packageRoots;
   final bool trackArguments;
+  final bool trackTestOnlyPublic;
   final bool keepDriftColumns;
   final bool keepFreezedFactories;
   late final decoderModels = ExternalDecoderModels(
@@ -360,6 +389,8 @@ class _ResolvedGraph {
   final _testPaths = <String>{};
   final _canonicalPaths = <String, String>{};
   final edges = <_Id, Set<_Id>>{};
+  final libraries = <String, LibraryElement>{};
+  final functionReferenceOwners = <_Id, Set<_Id>>{};
   final elements = <_Id, Element>{};
   final _elementIds = Map<Element, _Id>.identity();
   final recordIds = <DeclarationRecord, _Id>{};
@@ -454,6 +485,72 @@ class _ResolvedGraph {
 
   void edge(_Id from, _Id? to) {
     if (to != null) edges.putIfAbsent(from, () => {}).add(to);
+  }
+
+  Set<DeclarationRecord> testOnlyPublic(
+    Set<_Id> production,
+    Set<String> wholeFilePaths,
+  ) {
+    final libPaths = {
+      for (final entry in packageRoots.entries)
+        entry.key: canonical(p.join(entry.value, 'lib')),
+    };
+    final srcPaths = {
+      for (final entry in libPaths.entries)
+        entry.key: canonical(p.join(entry.value, 'src')),
+    };
+    final protectedLibraries = <String>{
+      ...wholeFilePaths.map(canonical),
+      // The analyzer selects one platform. Protect every conditional target,
+      // including names it transitively re-exports.
+      for (final group in conditionalGroups)
+        ...group.targets.whereType<String>(),
+      for (final path in libraries.keys)
+        if (files[path] case final file?)
+          if (p.isWithin(libPaths[file.packageName]!, path) &&
+              !p.isWithin(srcPaths[file.packageName]!, path))
+            path,
+    };
+    final publicApi = <_Id>{};
+    for (final path in protectedLibraries) {
+      final library = libraries[path];
+      if (library == null) continue;
+      for (final element in library.exportNamespace.definedNames2.values) {
+        if (element is! TopLevelFunctionElement) continue;
+        if (ensure(element) case final id?) publicApi.add(id);
+      }
+    }
+
+    final matches = <DeclarationRecord>{};
+    for (final MapEntry(key: record, value: id) in recordIds.entries) {
+      final owners = functionReferenceOwners[id];
+      if (owners == null ||
+          record.kind != DeclarationKind.function ||
+          !record.isLibraryPublic ||
+          !production.contains(id) ||
+          productionRoots.contains(id) ||
+          isTest(id) ||
+          publicApi.contains(id) ||
+          !p.isWithin(libPaths[record.packageName]!, id.unit)) {
+        continue;
+      }
+      var sameLibraryProduction = false;
+      var externalTest = false;
+      var otherLibraryProduction = false;
+      for (final owner in owners) {
+        if (isTest(owner)) {
+          externalTest = externalTest || owner.library != id.library;
+        } else if (owner.library != id.library) {
+          otherLibraryProduction = true;
+        } else if (owner != id && production.contains(owner)) {
+          sameLibraryProduction = true;
+        }
+      }
+      if (sameLibraryProduction && externalTest && !otherLibraryProduction) {
+        matches.add(record);
+      }
+    }
+    return matches;
   }
 
   void expandType(InterfaceElement type) {
@@ -1754,6 +1851,14 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
     } else {
       graph.edge(owner, id);
       if (initializerHost case final host?) graph.edge(host, id);
+      final target = graph.trackTestOnlyPublic ? graph.elements[id] : null;
+      if (target is TopLevelFunctionElement &&
+          !target.isPrivate &&
+          node.parent is! Combinator) {
+        final owners = graph.functionReferenceOwners.putIfAbsent(id, () => {});
+        owners.add(owner);
+        if (initializerHost case final host?) owners.add(host);
+      }
     }
   }
 

@@ -150,7 +150,8 @@ class DoctorRunner {
       config: request.config,
       enabledRules: parameters
           ? {RuleId.unusedParameter, RuleId.unusedParameterOptional}
-          : null,
+          // Suppressions and baselines can contain findings from opt-in rules.
+          : RuleId.all,
       disregardParameterNameExcludes: parameters,
       disregardFileLevelIgnores: comments,
       disregardNameExcludes: names,

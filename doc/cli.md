@@ -39,6 +39,20 @@ For example, to run only the declaration-identity rules:
 dart run kareki --rule unused_element,test_only_used,unused_parameter_optional
 ```
 
+`test_only_public` is disabled by default. Enable it with `--rule`.
+
+```sh
+dart run kareki --rule test_only_public
+```
+
+It reports public top-level functions under `lib/` with a reachable production
+reference in their own library (including `part` files) and a direct test
+reference from outside that library. References from other production libraries
+prevent a finding.
+The rule excludes API exposed by importable libraries outside `lib/src/`,
+including re-exports, as well as `@visibleForTesting` functions and configured
+entry points.
+
 Like `--packages`, `ignore.packages` suppresses reports without hiding consumers.
 By contrast, `packages.exclude` excludes packages from discovery.
 See [configuration](configuration.md).

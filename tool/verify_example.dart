@@ -10,13 +10,15 @@ import 'dart:io';
 import 'package:kareki/kareki.dart';
 
 Future<void> main() async {
-  final result = await Process.run(Platform.resolvedExecutable, const [
+  final result = await Process.run(Platform.resolvedExecutable, [
     'run',
     'bin/kareki.dart',
     '--root',
     'example',
     '--format',
     'json',
+    '--rule',
+    RuleId.all.join(','),
   ]);
 
   if (result.exitCode != 1) {

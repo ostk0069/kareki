@@ -35,6 +35,14 @@ SDK と analyzer は、プロジェクトで使う言語機能に対応してい
 dart run kareki --rule unused_element,test_only_used,unused_parameter_optional
 ```
 
+`test_only_public` はデフォルトで無効です。次のコマンドで有効化できます。
+
+```sh
+dart run kareki --rule test_only_public
+```
+
+`lib/` 配下の公開トップレベル関数のうち、同じライブラリ（`part` を含む）に本番から到達可能な参照があり、ライブラリ外のテストにも直接参照がある関数を報告します。別の本番ライブラリから参照される関数は除外します。`lib/src/` の外から import できるライブラリが公開する API（再 export を含む）、`@visibleForTesting` 付きの関数、設定済みのエントリーポイントも対象外です。
+
 `ignore.packages` も `--packages` と同じく報告だけを抑制し、利用側のコードは解析に残します。一方、`packages.exclude` はパッケージの探索対象から除外します。詳しくは[設定](configuration.ja.md)を参照してください。
 
 ## 結果と終了コード
