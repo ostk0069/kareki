@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.0
+
+### Added
+
+- Add the opt-in `test_only_public` rule. It reports public top-level functions
+  that are used by production code in their own library and called directly by
+  tests in another library, when no other production library uses them.
+  Enable it with `--rule test_only_public`.
+
+### Fixed
+
+- Accept dollar signs in Flutter ARB translation keys when checking for unused
+  localization keys.
+
+### Changed
+
+- Update the English and Japanese comparisons for Ciach 0.9.0.
+- Update documentation and CI dependencies, and lock GitHub Actions revisions.
+
 ## 0.10.2
 
 ### Fixed
