@@ -24,7 +24,16 @@ jobs:
     steps:
       - uses: step-security/harden-runner@v2.24.1
         with:
-          egress-policy: audit
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.osv.dev:443
+            github.com:443
+            productionresultssa9.blob.core.windows.net:443
+            pub.dev:443
+            release-assets.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            storage.googleapis.com:443
 
       - uses: actions/checkout@v7.0.1
         with:
