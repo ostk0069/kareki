@@ -1,11 +1,6 @@
 coverage:
-  acceptable: 100%
   paths:
     - coverage/lcov.info
-
-comment:
-  if: is_pull_request
-  deletePrevious: true
 
 summary:
   if: true

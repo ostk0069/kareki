@@ -109,7 +109,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: write
     steps:
       - uses: step-security/harden-runner@v2.24.1
         with:
@@ -153,8 +152,25 @@ jobs:
           dart run tool/verify_example.dart
 
       - uses: k1LoW/octocov-action@v1.5.2
-        # Keep coverage reporting advisory for this required test check.
         continue-on-error: true
+
+      - name: Require 100% line coverage
+        run: |
+          awk -F: '
+            /^LF:/ { total += $2 }
+            /^LH:/ { covered += $2 }
+            END {
+              if (total == 0) {
+                print "::error::No executable lines found in the LCOV report."
+                exit 1
+              }
+              printf "Line coverage %d/%d (%.4f%%)\n", covered, total, 100 * covered / total
+              if (covered != total) {
+                print "::error::Line coverage must be 100%."
+                exit 1
+              }
+            }
+          ' coverage/lcov.info
 
   publish-dry-run:
     name: Publish dry-run
