@@ -1,8 +1,8 @@
 # kareki example
 
-This directory is a real, runnable Dart package. Every file under `lib/`
-is wired so that running kareki produces exactly **one finding per
-rule** — eight in total. Use it to see what each rule actually catches.
+This directory is a real, runnable Dart package. Kareki produces one finding
+per enabled rule. The default run produces eight findings. You can also run
+`--rule test_only_public` to see the opt-in finding.
 
 The localization example uses a minimal Dart-only fixture with the same API
 shape as Flutter gen-l10n, so this example does not require the Flutter SDK.
@@ -21,6 +21,7 @@ example/
 │   ├── parameters.dart  # body-unused arg → unused_parameter
 │   │                    # never-passed optional → unused_parameter_optional
 │   ├── test_only.dart   # only test/ references it → test_only_used
+│   ├── src/labels.dart  # own library and tests reference it → test_only_public
 │   ├── l10n/app_en.arb  # unused translation key → unused_l10n
 │   └── orphan.dart      # never imported → unused_file
 ├── test/api_test.dart   # references test_only.dart (test-side only)
@@ -64,6 +65,7 @@ kareki: 8 finding(s) across 1 package(s).
 | `unused_file` | `lib/orphan.dart` | The file is never imported, parted, or exported from anywhere in the package. (Its private `_OrphanWidget` declaration suppresses `unused_element` so this example demonstrates each rule exactly once.) |
 | `unused_pub_dependency` | `pubspec.yaml` — `collection` | Declared under `dependencies:` but no source file imports `package:collection/...`. `meta`, which `lib/api.dart` does import, is not flagged. |
 | `test_only_used` | `lib/test_only.dart` — `testOnlyHelper` | Defined in `lib/` (production source) but the only reference comes from `test/api_test.dart`. Production reachability is empty. |
+| `test_only_public` | `lib/src/labels.dart` — `normalizeLabel` | Production code calls `displayLabel`, which uses `normalizeLabel` in the same library. The only references from outside that library are in tests. |
 | `unused_parameter` | `lib/parameters.dart` — `Service.doWork(int a, int unusedTwo)` | `unusedTwo` is never referenced in the method body. |
 | `unused_parameter_optional` | `lib/parameters.dart` — `buildUrl({String host, int port})` | `port` has a default value but no call site in the workspace ever passes it. |
 
@@ -72,13 +74,14 @@ kareki: 8 finding(s) across 1 package(s).
 ```sh
 $ dart run kareki --root example --rule unused_pub_dependency
 $ dart run kareki --root example --rule unused_parameter --rule unused_parameter_optional
+$ dart run kareki --root example --rule test_only_public
 ```
 
 ## JSON output for CI
 
 ```sh
 $ dart run kareki --root example --format json | jq '.findings | length'
-7
+8
 ```
 
 ## Programmatic API
