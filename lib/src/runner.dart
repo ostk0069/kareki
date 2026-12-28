@@ -76,8 +76,8 @@ class RunRequest {
   /// discovered workspace.
   final Set<String>? includePackages;
 
-  /// Optional override; only run these rules. `null` means "all rules
-  /// not excluded by `KarekiConfig.ignoreRules`".
+  /// Optional override selecting rules to run. `null` uses the default rules.
+  /// `KarekiConfig.ignoreRules` applies to either selection.
   final Set<String>? enabledRules;
 
   /// When `true`, `unused_pub_dependency` also flags entries under
@@ -183,12 +183,17 @@ class KarekiRunner {
     final trackAssets = requests.any(
       (variant) => _ruleEnabled(RuleId.unusedPubDependency, variant),
     );
-    final needsGraph = requests.any(
-      (variant) =>
-          _ruleEnabled(RuleId.unusedElement, variant) ||
-          _ruleEnabled(RuleId.testOnlyUsed, variant) ||
-          _ruleEnabled(RuleId.unusedParameterOptional, variant),
+    final trackTestOnlyPublic = requests.any(
+      (variant) => _ruleEnabled(RuleId.testOnlyPublic, variant),
     );
+    final needsGraph =
+        trackTestOnlyPublic ||
+        requests.any(
+          (variant) =>
+              _ruleEnabled(RuleId.unusedElement, variant) ||
+              _ruleEnabled(RuleId.testOnlyUsed, variant) ||
+              _ruleEnabled(RuleId.unusedParameterOptional, variant),
+        );
     // Flutter font assets require resolved SDK constants even in a dependency-
     // only run. Pure Dart dependency checks retain their syntax-only fast path.
     final needsAssets =
@@ -213,6 +218,7 @@ class KarekiRunner {
             config: request.config,
             packageRoots: input.packageRoots,
             trackAssets: trackAssets,
+            trackTestOnlyPublic: trackTestOnlyPublic,
             localizations: input.localizations,
             assets: input.assets,
             sdkPath: request.sdkPath,
@@ -467,8 +473,13 @@ class KarekiRunner {
 
     final unusedElementEnabled = _ruleEnabled(RuleId.unusedElement, request);
     final testOnlyUsedEnabled = _ruleEnabled(RuleId.testOnlyUsed, request);
+    final testOnlyPublic = _ruleEnabled(RuleId.testOnlyPublic, request)
+        ? resolved?.testOnlyPublic ?? const <DeclarationRecord>{}
+        : const <DeclarationRecord>{};
 
-    if (unusedElementEnabled || testOnlyUsedEnabled) {
+    if (unusedElementEnabled ||
+        testOnlyUsedEnabled ||
+        testOnlyPublic.isNotEmpty) {
       for (final declaration in declarations) {
         // Preserve the reporting policy for operators. Their resolved edges
         // still retain dependencies, but operators themselves are not findings.
@@ -580,6 +591,32 @@ class KarekiRunner {
               ruleId: RuleId.testOnlyUsed,
               severity: Severity.warning,
               message: _testOnlyMessageFor(declaration),
+              packageName: declaration.packageName,
+              filePath: declaration.libraryPath,
+              line: declaration.line,
+              column: declaration.column,
+              length: declaration.length,
+              stableId: declaration.stableId,
+            ),
+          );
+        }
+        if (testOnlyPublic.contains(declaration) &&
+            !ignores.contains(RuleId.testOnlyPublic) &&
+            !ignores.contains(declaration.name) &&
+            !isLineIgnored(
+              declaration.libraryPath,
+              declaration.line,
+              RuleId.testOnlyPublic,
+              declaration.name,
+            )) {
+          findings.add(
+            Finding(
+              ruleId: RuleId.testOnlyPublic,
+              severity: Severity.warning,
+              message:
+                  "Function '${declaration.name}' is only referenced by its "
+                  'own library and tests. Consider @visibleForTesting or '
+                  'making it private and testing through the public API.',
               packageName: declaration.packageName,
               filePath: declaration.libraryPath,
               line: declaration.line,
@@ -870,8 +907,8 @@ class KarekiRunner {
 
   bool _ruleEnabled(String rule, RunRequest request) {
     if (request.config.ignoreRules.contains(rule)) return false;
-    if (request.enabledRules == null) return true;
-    return request.enabledRules!.contains(rule);
+    return request.enabledRules?.contains(rule) ??
+        rule != RuleId.testOnlyPublic;
   }
 
   bool _isOperatorName(String name) {
