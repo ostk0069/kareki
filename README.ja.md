@@ -49,7 +49,7 @@
 | [未使用の private 宣言・メンバーの検出](doc/comparison.ja.md#未使用の-private-宣言メンバー) | ✅ | ✅ | ✅ | — | ✅ |
 | [public enum の未使用値の検出](doc/comparison.ja.md#public-enum-の未使用値) | ✅ | ✅ | ✅ | — | — |
 | [起点から到達できない public 宣言の循環参照の検出](doc/comparison.ja.md#起点から到達できない-public-宣言の循環参照) | ✅ | ✅ | — | — | — |
-| [未使用 Dart ファイルの検出](doc/comparison.ja.md#未使用-dart-ファイル) | ✅ | △ | ✅ | — | — |
+| [未使用 Dart ファイルの検出](doc/comparison.ja.md#未使用-dart-ファイル) | ✅ | ✅ | ✅ | — | — |
 | [未使用の pub 依存パッケージの検出](doc/comparison.ja.md#未使用の-pub-依存パッケージ) | ✅ | — | — | ✅ | — |
 | [呼び出し元から渡されない public API の省略可能な引数の検出](doc/comparison.ja.md#呼び出し元から渡されない-public-api-の省略可能な引数) | ✅ | ✅ | — | — | — |
 | [テストからしか使われない public 宣言の検出](doc/comparison.ja.md#テストからしか使われない-public-宣言) | ✅ | ✅ | — | — | — |
@@ -57,8 +57,6 @@
 | [ベースラインによる新規指摘だけの報告](doc/comparison.ja.md#ベースラインによる新規指摘だけの報告) | ✅ | — | — | — | — |
 | [不要な除外設定・ベースライン項目の検査](doc/comparison.ja.md#不要な除外設定ベースライン項目の検査) | ✅ | — | — | — | — |
 | 未使用 public 宣言の自動削除 | 対応予定なし | ✅ | — | — | — |
-
-△ は部分対応です。
 
 各ツールの設定条件・制限、比較した版は[詳しい説明](doc/comparison.ja.md)を参照してください。
 

@@ -15,7 +15,7 @@ Analysis limits and required options are described below.
 | [Detect unused private declarations and members](#unused-private-declarations-and-members) | ✅ | ✅ | ✅ | — | ✅ |
 | [Detect unused values of public enums](#unused-public-enum-values) | ✅ | ✅ | ✅ | — | — |
 | [Detect cycles of public declarations unreachable from entry points](#public-declaration-cycles-unreachable-from-entry-points) | ✅ | ✅ | — | — | — |
-| [Detect unused Dart files](#unused-dart-files) | ✅ | △ | ✅ | — | — |
+| [Detect unused Dart files](#unused-dart-files) | ✅ | ✅ | ✅ | — | — |
 | [Detect unused pub dependencies](#unused-pub-dependencies) | ✅ | — | — | ✅ | — |
 | [Detect optional public API parameters never supplied by callers](#optional-public-api-parameters-never-supplied-by-callers) | ✅ | ✅ | — | — | — |
 | [Detect public declarations used only by tests](#public-declarations-used-only-by-tests) | ✅ | ✅ | — | — | — |
@@ -23,8 +23,6 @@ Analysis limits and required options are described below.
 | [Report only new findings using a baseline](#report-only-new-findings-using-a-baseline) | ✅ | — | — | — | — |
 | [Check stale exclusions and baseline entries](#stale-exclusions-and-baseline-entries) | ✅ | — | — | — | — |
 | Automatically remove unused public declarations | Not planned | ✅ | — | — | — |
-
-△ indicates partial coverage.
 
 Kareki does not plan to implement automatic removal of unused public declarations.
 Kareki recommends passing its analysis results to an AI agent to review the
@@ -80,10 +78,8 @@ See [rule evidence](how-it-works.md#evidence-used-by-each-rule).
 
 Ciach reports unused declarations in those files and lists already-empty files
 under “Empty files.” That list omits export-only files. With `--remove`, ciach
-can delete a file when removing its declarations leaves it empty. The
-comparison marks this as partial coverage because ciach does not run a
-standalone check for unreferenced files. See [empty-file detection][ciach-empty]
-and the [release notes][ciach-changelog].
+can delete a file when removing its declarations leaves it empty. See
+[empty-file detection][ciach-empty] and the [release notes][ciach-changelog].
 
 ### Unused pub dependencies
 
