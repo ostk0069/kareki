@@ -9,6 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  verify-actions-lock:
+    name: Verify Actions lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/gh-actions-lock@verify/v0.5.1
+
   test:
     name: Test (Dart ${{ matrix.sdk }})
     runs-on: ubuntu-latest
@@ -17,13 +31,13 @@ jobs:
       matrix:
         sdk: ["3.10.0", "3.11.0", "3.12.0", "3.13.0", "stable"]
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: ${{ matrix.sdk }}
 
@@ -70,13 +84,13 @@ jobs:
           - boundary: latest allowed
             sdk: stable
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: ${{ matrix.sdk }}
 
@@ -108,13 +122,13 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: stable
 
@@ -127,19 +141,19 @@ jobs:
       - name: Run tests with coverage
         run: dart run test --coverage-path=coverage/lcov.info
 
-      - uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
+      - uses: k1LoW/octocov-action@v1.5.2
 
   publish-dry-run:
     name: Publish dry-run
     runs-on: ubuntu-latest
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - uses: dart-lang/setup-dart@v1.9.0
         with:
           sdk: stable
 
@@ -161,10 +175,10 @@ jobs:
         # Flutter 3.38.0 bundled a prerelease Dart SDK; use the next patch.
         flutter: ["3.38.1", "3.41.4", "stable"]
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
       - name: Prepare Flutter SDK
         env:
           FLUTTER_REF: ${{ matrix.flutter }}
