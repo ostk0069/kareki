@@ -73,15 +73,15 @@ void main() {
     expect((await run(['--rule', 'unused_l10n'])).exitCode, 0);
   });
 
-  test(r'accepts ARB keys containing $', () async {
+  test(r'accepts ARB keys starting with or containing $', () async {
     writeL10n(
       workspace,
-      messages: const {r'card$Title': 'Title', r'card$Dead': 'Dead'},
+      messages: const {r'$cardTitle': 'Title', r'card$Dead': 'Dead'},
     );
     workspace.write(
       'lib/main.dart',
       "import 'l10n/app_localizations.dart';\n"
-          r'void main() { print(AppLocalizations.of(Object()).card$Title); }',
+          r'void main() { print(AppLocalizations.of(Object()).$cardTitle); }',
     );
     final result = await runInProcess([
       '--rule',
