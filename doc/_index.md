@@ -43,12 +43,12 @@ dart run kareki
 | [Detect unused public declarations and members](comparison.md#unused-public-declarations-and-members) | ✅ | ✅ | ✅ | — | — |
 | [Detect unused private declarations and members](comparison.md#unused-private-declarations-and-members) | ✅ | ✅ | ✅ | — | ✅ |
 | [Detect unused values of public enums](comparison.md#unused-public-enum-values) | ✅ | ✅ | ✅ | — | — |
-| [Detect cycles of public declarations unreachable from entry points](comparison.md#public-declaration-cycles-unreachable-from-entry-points) | ✅ | — | — | — | — |
-| [Detect unused Dart files](comparison.md#unused-dart-files) | ✅ | — | ✅ | — | — |
+| [Detect cycles of public declarations unreachable from entry points](comparison.md#public-declaration-cycles-unreachable-from-entry-points) | ✅ | ✅ | — | — | — |
+| [Detect unused Dart files](comparison.md#unused-dart-files) | ✅ | ✅ | ✅ | — | — |
 | [Detect unused pub dependencies](comparison.md#unused-pub-dependencies) | ✅ | — | — | ✅ | — |
-| [Detect optional public API parameters never supplied by callers](comparison.md#optional-public-api-parameters-never-supplied-by-callers) | ✅ | — | — | — | — |
-| [Detect public declarations used only by tests](comparison.md#public-declarations-used-only-by-tests) | ✅ | — | — | — | — |
-| [Dedicated unused-l10n checks](comparison.md#unused-localization-keys) | ✅ | — | ✅ | — | — |
+| [Detect optional public API parameters never supplied by callers](comparison.md#optional-public-api-parameters-never-supplied-by-callers) | ✅ | ✅ | — | — | — |
+| [Detect public declarations used only by tests](comparison.md#public-declarations-used-only-by-tests) | ✅ | ✅ | — | — | — |
+| [Dedicated unused-l10n checks](comparison.md#unused-localization-keys) | ✅ | ✅ | ✅ | — | — |
 | [Report only new findings using a baseline](comparison.md#report-only-new-findings-using-a-baseline) | ✅ | — | — | — | — |
 | [Check stale exclusions and baseline entries](comparison.md#stale-exclusions-and-baseline-entries) | ✅ | — | — | — | — |
 | Automatically remove unused public declarations | Not planned | ✅ | — | — | — |
