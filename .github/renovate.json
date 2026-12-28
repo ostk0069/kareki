@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["helpers:pinGitHubActionDigests"],
+  "enabledManagers": ["github-actions", "gomod", "pub"],
+  "ignorePaths": ["test/fixtures/**"],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "minimumReleaseAge": "7 days",
+  "packageRules": [
+    {
+      "description": "Track the Hugo theme declared as an indirect Go module.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "matchPackageNames": ["github.com/imfing/hextra"],
+      "enabled": true
+    },
+    {
+      "description": "Review runtime changes alongside the supported SDK and runner matrix.",
+      "matchDatasources": ["dart-version", "flutter-version", "golang-version"],
+      "enabled": false
+    },
+    {
+      "description": "Review runtime changes in GitHub Actions workflows manually.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["github-runner", "uses-with"],
+      "enabled": false
+    },
+    {
+      "description": "Approve major updates before creating a pull request.",
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "14 days",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Review the pub.dev publishing workflow in a dedicated pull request.",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/publish.yaml"],
+      "additionalBranchPrefix": "publish-",
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
