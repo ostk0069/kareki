@@ -28,6 +28,10 @@ abstract final class RuleId {
   /// production code — its tests are testing something nobody uses.
   static const String testOnlyUsed = 'test_only_used';
 
+  /// A function that only needs library-external visibility for tests.
+  /// Disabled unless explicitly selected.
+  static const String testOnlyPublic = 'test_only_public';
+
   /// A parameter is declared by a function / method / named constructor
   /// but never referenced inside its body or initializers. Complements
   /// Dart's built-in `unused_element_parameter`, which only flags
@@ -55,6 +59,7 @@ abstract final class RuleId {
     unusedFile,
     unusedPubDependency,
     testOnlyUsed,
+    testOnlyPublic,
     unusedParameter,
     unusedParameterOptional,
     unusedL10n,

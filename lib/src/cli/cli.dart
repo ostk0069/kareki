@@ -237,7 +237,7 @@ ArgParser _buildArgParser() {
       'rule',
       help:
           'Enable only these rule ids (repeatable). '
-          'Defaults to all rules.',
+          'By default, runs all rules except test_only_public.',
     )
     ..addFlag(
       'strict',
