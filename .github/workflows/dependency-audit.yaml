@@ -1,0 +1,53 @@
+name: Dependency audit
+
+on:
+  pull_request:
+    paths:
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/dependency-audit.yaml'
+      - '.github/workflows/actions.lock'
+  schedule:
+    - cron: '23 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Audit Dart dependencies
+    runs-on: ubuntu-24.04
+    env:
+      OSV_SCANNER_VERSION: v2.8.1
+      OSV_SCANNER_SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+    steps:
+      - uses: step-security/harden-runner@v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@v1.9.0
+        with:
+          sdk: 3.14.5
+
+      - name: Resolve latest compatible dependencies
+        run: |
+          mkdir "$RUNNER_TEMP/reviewed"
+          cp pubspec.lock "$RUNNER_TEMP/reviewed/pubspec.lock"
+          dart pub upgrade --no-example
+
+      - name: Scan reviewed and latest resolutions
+        run: |
+          scanner="$RUNNER_TEMP/osv-scanner"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+            --output "$scanner" \
+            "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          printf '%s  %s\n' "$OSV_SCANNER_SHA256" "$scanner" | sha256sum --check --strict
+          chmod +x "$scanner"
+          "$scanner" scan source \
+            --lockfile="$RUNNER_TEMP/reviewed/pubspec.lock" \
+            --lockfile=pubspec.lock

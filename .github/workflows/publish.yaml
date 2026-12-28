@@ -8,13 +8,59 @@ on:
 permissions:
   contents: read
 
+env:
+  DART_RELEASE_SDK: '3.14.5'
+
 jobs:
+  validate-release:
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release commit and version
+        run: |
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo '::error::The release tag must point to a commit on main.'
+            exit 1
+          fi
+
+          package_version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          if [[ -z "$package_version" || "$GITHUB_REF_NAME" != "v$package_version" ]]; then
+            echo '::error::The release tag must match the version in pubspec.yaml.'
+            exit 1
+          fi
+
+      - uses: dart-lang/setup-dart@v1.9.0
+        with:
+          sdk: ${{ env.DART_RELEASE_SDK }}
+
+      - name: Validate package for pub.dev
+        run: |
+          dart pub get --enforce-lockfile --no-example
+          dart pub publish --dry-run
+          git diff --exit-code -- pubspec.lock
+
   publish:
+    needs: validate-release
+    runs-on: ubuntu-24.04
+    environment: pub.dev
     permissions:
-      # Required for OIDC token exchange with pub.dev. No long-lived
-      # `PUB_DEV_PUBLISH_*` secrets are needed.
-      id-token: write
       contents: read
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
-    with:
-      environment: pub.dev
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@v1.9.0
+        with:
+          sdk: ${{ env.DART_RELEASE_SDK }}
+
+      - name: Publish the validated commit
+        # The read-only job validated the same tag and SDK. Avoid resolving or
+        # compiling dependencies in the job that can mint the publishing token.
+        run: dart pub publish --force --skip-validation

@@ -9,6 +9,10 @@ workflows:
         - 'github/gh-actions-lock@verify/v0.5.1'
         - 'k1low/octocov-action@v1.5.2'
         - 'step-security/harden-runner@v2.24.1'
+    '.github/workflows/dependency-audit.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'dart-lang/setup-dart@v1.9.0'
+        - 'step-security/harden-runner@v2.24.1'
     '.github/workflows/pages.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/configure-pages@v6.0.0'
@@ -16,7 +20,9 @@ workflows:
         - 'actions/setup-go@v7.1.0'
         - 'actions/upload-pages-artifact@v5.0.1'
         - 'step-security/harden-runner@v2.24.1'
-    '.github/workflows/publish.yaml': []
+    '.github/workflows/publish.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'dart-lang/setup-dart@v1.9.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
