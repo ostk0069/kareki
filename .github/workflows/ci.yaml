@@ -109,7 +109,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: write
     steps:
       - uses: step-security/harden-runner@v2.24.1
         with:
