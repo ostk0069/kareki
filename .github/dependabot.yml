@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # Renovate handles version updates after its onboarding PR is merged.
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     groups:
@@ -20,6 +22,7 @@ updates:
 
   - package-ecosystem: pub
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
     groups:
