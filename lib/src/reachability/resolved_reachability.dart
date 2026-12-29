@@ -406,6 +406,8 @@ class _ResolvedGraph {
   final conditionalFacades =
       <String, Map<String, ({_Id id, Object type, String kind})>>{};
   final expandedTypes = <_Id>{};
+  final _abstractGetterContracts =
+      <(InstanceElement, GetterElement), Set<_Id>>{};
 
   String canonical(String path) => _canonicalPaths.putIfAbsent(path, () {
     final absolute = p.normalize(p.absolute(path));
@@ -604,6 +606,36 @@ class _ResolvedGraph {
         }
       }
     }
+  }
+
+  // An explicit getter reference on a receiver also uses the abstract getter
+  // contracts of that receiver's actual hierarchy. Do not add a reverse edge
+  // from the implementation itself: expandType already reaches implementations
+  // when a type is reachable, even if the getter is never read. Inherited
+  // implementations can also be shared by unrelated implementing types.
+  Set<_Id> abstractGetterContracts(GetterElement getter, DartType? receiver) {
+    if (receiver == null) return {};
+    final type = getter.library.typeSystem.resolveToBound(receiver);
+    if (type is! InterfaceType) return {};
+    final host = type.element;
+    return _abstractGetterContracts.putIfAbsent(
+      (host.baseElement, getter.baseElement),
+      () {
+        final name = getter.name!;
+        return {
+          if (host
+                  .lookUpGetter(name: name, library: getter.library)
+                  ?.baseElement ==
+              getter.baseElement)
+            for (final ancestor in host.allSupertypes)
+              if (ancestor.element.getGetter(name) case final contract?)
+                if (contract.isAbstract &&
+                    !contract.isStatic &&
+                    _isLibraryPublic(contract))
+                  ?ensure(contract),
+        };
+      },
+    );
   }
 
   // drift_dev reads schema declarations, rather than invoking the original
@@ -1833,6 +1865,32 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
     };
   }
 
+  DartType? _getterReceiver(AstNode node) {
+    if (node case PatternField(parent: final ObjectPattern pattern)) {
+      return pattern.type.type;
+    }
+    final receiver = switch (node.parent) {
+      PrefixedIdentifier(:final identifier, :final prefix)
+          when identifier == node =>
+        prefix,
+      PropertyAccess(:final propertyName, :final realTarget)
+          when propertyName == node =>
+        realTarget,
+      MethodInvocation(:final methodName, :final realTarget)
+          when methodName == node =>
+        realTarget,
+      _ => null,
+    };
+    if (receiver != null) return receiver.staticType;
+    // An unqualified getter read uses the lexical this type, not necessarily
+    // the class that declared the resolved getter.
+    var enclosing = graph.elements[owner];
+    while (enclosing != null && enclosing is! InstanceElement) {
+      enclosing = enclosing.enclosingElement;
+    }
+    return enclosing is InstanceElement ? enclosing.thisType : null;
+  }
+
   void reference(Element? element, String spelling, AstNode node) {
     // Newer analyzer versions expose a DynamicElement with no library, both
     // in type annotations and type literals. It is never an unknown target.
@@ -1851,6 +1909,17 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
     } else {
       graph.edge(owner, id);
       if (initializerHost case final host?) graph.edge(host, id);
+      if (element is GetterElement &&
+          !element.isStatic &&
+          element.enclosingElement is InterfaceElement) {
+        for (final contract in graph.abstractGetterContracts(
+          element,
+          _getterReceiver(node),
+        )) {
+          graph.edge(owner, contract);
+          if (initializerHost case final host?) graph.edge(host, contract);
+        }
+      }
       final target = graph.trackTestOnlyPublic ? graph.elements[id] : null;
       if (target is TopLevelFunctionElement &&
           !target.isPrivate &&
