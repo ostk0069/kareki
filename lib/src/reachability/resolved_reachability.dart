@@ -1865,7 +1865,7 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
     };
   }
 
-  DartType? _getterReceiver(AstNode node) {
+  DartType? _getterReceiver(AstNode node, GetterElement getter) {
     if (node case PatternField(parent: final ObjectPattern pattern)) {
       return pattern.type.type;
     }
@@ -1881,6 +1881,12 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
         realTarget,
       _ => null,
     };
+    // Analyzer exposes the enclosing class as super's static type. A super
+    // read bypasses virtual dispatch, so use the resolved declaration's host
+    // rather than attaching contracts implemented only by the subclass.
+    if (receiver is SuperExpression) {
+      return (getter.enclosingElement as InterfaceElement).thisType;
+    }
     if (receiver != null) return receiver.staticType;
     // An unqualified getter read uses the lexical this type, not necessarily
     // the class that declared the resolved getter.
@@ -1914,7 +1920,7 @@ class _ResolvedVisitor extends GeneralizingAstVisitor<void> {
           element.enclosingElement is InterfaceElement) {
         for (final contract in graph.abstractGetterContracts(
           element,
-          _getterReceiver(node),
+          _getterReceiver(node, element),
         )) {
           graph.edge(owner, contract);
           if (initializerHost case final host?) graph.edge(host, contract);

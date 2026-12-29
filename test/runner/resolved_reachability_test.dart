@@ -1165,6 +1165,16 @@ void main() { print(Adapter().used); Unrelated(); }
     );
     expect(unused(result), isNot(contains(contains("'Contract.used'"))));
     expect(result.analysisWarnings, isEmpty);
+
+    final filtered = await KarekiRunner().analyze(request(packages: {'core'}));
+    expect(
+      unused(filtered),
+      unorderedEquals([
+        "Unused public getter 'Contract.unused'.",
+        "Unused public getter 'UnrelatedContract.used'.",
+      ]),
+    );
+    expect(filtered.analysisWarnings, isEmpty);
   });
 
   test(
@@ -1330,6 +1340,130 @@ void main() {
         unused(result),
         containsAll([contains("'Base.value'"), contains("'Contract.value'")]),
       );
+      expect(result.analysisWarnings, isEmpty);
+    },
+  );
+
+  test(
+    'super reads and dead this reads do not retain a subclass contract',
+    () async {
+      workspace.write('lib/api.dart', '''
+abstract class Contract {
+  int get value;
+  int get unused;
+}
+abstract class BaseContract { int get value; }
+class Base implements BaseContract {
+  @override int get value => 1;
+  int get unused => 2;
+}
+class Adapter extends Base implements Contract {
+  int readSuper() => super.value;
+  int readThis() => this.value;
+}
+''');
+      workspace.write('bin/main.dart', '''
+import 'package:app/api.dart';
+void main() => print(Adapter().readSuper());
+''');
+      final before = await analyze();
+      expect(
+        unused(before),
+        containsAll([
+          contains("'Contract.value'"),
+          contains("'Contract.unused'"),
+          contains("'Adapter.readThis'"),
+        ]),
+      );
+      expect(unused(before), isNot(contains(contains("'BaseContract.value'"))));
+      workspace.write('bin/main.dart', '''
+import 'package:app/api.dart';
+void main() => print(Adapter().readThis());
+''');
+      final after = await analyze();
+      expect(unused(after), contains(contains("'Contract.unused'")));
+      expect(unused(after), isNot(contains(contains("'Contract.value'"))));
+      expect(after.analysisWarnings, isEmpty);
+    },
+  );
+
+  test(
+    'multiple abstract contracts follow only the resolved receiver type',
+    () async {
+      workspace.write('lib/api.dart', '''
+abstract class Left {
+  int get value;
+  int get unused;
+}
+abstract class Right {
+  int get value;
+  int get unused;
+}
+class Adapter implements Left, Right {
+  @override int get value => 1;
+  @override int get unused => 2;
+}
+''');
+      workspace.write('bin/main.dart', '''
+import 'package:app/api.dart';
+void read(Left a) => print(a.value);
+void main() => read(Adapter());
+''');
+      final interfaceRead = await analyze();
+      expect(
+        unused(interfaceRead),
+        containsAll([
+          contains("'Right.value'"),
+          contains("'Left.unused'"),
+          contains("'Right.unused'"),
+        ]),
+      );
+      expect(unused(interfaceRead), isNot(contains(contains("'Left.value'"))));
+      workspace.write('bin/main.dart', '''
+import 'package:app/api.dart';
+void read(Adapter? a) => print(a?.value);
+void main() => read(Adapter());
+''');
+      final concreteRead = await analyze();
+      expect(
+        unused(concreteRead),
+        unorderedEquals([
+          "Unused public getter 'Left.unused'.",
+          "Unused public getter 'Right.unused'.",
+        ]),
+      );
+      expect(concreteRead.analysisWarnings, isEmpty);
+    },
+  );
+
+  test(
+    'generated getter reads retain the contract as production usage',
+    () async {
+      workspace.write('lib/api.dart', '''
+abstract class Contract {
+  int get used;
+  int get unused;
+}
+class Adapter implements Contract {
+  @override int get used => 1;
+  @override int get unused => 2;
+}
+''');
+      workspace.write('bin/main.dart', 'void main() {}');
+      workspace.write('lib/client.g.dart', '''
+import 'api.dart';
+void generated() => print(Adapter().used);
+''');
+      workspace.write('test/api_test.dart', '''
+import 'package:app/api.dart';
+void main() => print(Adapter().used);
+''');
+      final result = await analyze();
+      expect(unused(result), [contains("'Contract.unused'")]);
+      final testOnly = result.findings
+          .where((f) => f.ruleId == RuleId.testOnlyUsed)
+          .map((f) => f.message);
+      expect(testOnly, isNot(contains(contains("'Contract.used'"))));
       expect(result.analysisWarnings, isEmpty);
     },
   );
