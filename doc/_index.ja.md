@@ -15,7 +15,7 @@ cascade:
 
 ```yaml {filename="pubspec.yaml"}
 dev_dependencies:
-  kareki: ^0.11.0
+  kareki: ^0.11.1
 ```
 
 プロジェクトの依存パッケージを取得し、コード生成を実行してから、
