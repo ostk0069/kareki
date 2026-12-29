@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.1
+
+### Fixed
+
+- Prevent false `unused_element` findings for public abstract getters read
+  through their implementations. Use the resolved receiver's hierarchy so
+  unread contracts, unrelated getters, and subclass-only contracts reached
+  through `super` remain independently reportable (#86, #87).
+
+### Changed
+
+- Harden release validation and dependency auditing.
+- Require 100% line coverage in CI.
+
 ## 0.11.0
 
 ### Added
