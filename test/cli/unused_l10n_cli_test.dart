@@ -62,9 +62,8 @@ void main() {
       workspace,
       messages: const {r'$cardTitle': 'Title', r'card$Dead': 'Dead'},
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'cli/unused_l10n_cli/accepts_arb_keys_starting_with_or_containing',
-      'lib/main.dart',
     );
     final result = await runInProcess([
       '--rule',
@@ -97,9 +96,8 @@ void main() {
       ])).exitCode,
       0,
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'cli/unused_l10n_cli/baseline_suppresses_keys_and_doctor_detects_stale',
-      'lib/main.dart',
     );
     workspace.write('kareki-config.yaml', 'baseline: baseline.json\n');
     final doctor = await DoctorRunner().run(
@@ -217,9 +215,8 @@ void main() {
   );
 
   test('unknown key usage cannot create or overwrite a baseline', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'cli/unused_l10n_cli/unknown_key_usage_cannot_create_or_overwrite_a_baseline',
-      'lib/main.dart',
     );
     const original = '{"version":1,"findings":[]}\n';
     workspace.write('baseline.json', original);
@@ -278,9 +275,8 @@ void main() {
 
   test('doctor skips semantic cleanup after uncertain l10n access', () async {
     workspace.write('kareki-config.yaml', 'exclude:\n  names: [ghost]\n');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'cli/unused_l10n_cli/doctor_skips_semantic_cleanup_after_uncertain_l10n',
-      'lib/main.dart',
     );
     final result = await run(['doctor', '--format', 'json']);
     expect(result.exitCode, 2, reason: result.stderr);
@@ -290,9 +286,8 @@ void main() {
   test(
     'doctor distinguishes live declaration-name exclusions from stale names',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'cli/unused_l10n_cli/doctor_distinguishes_live_declaration_name_exclusions',
-        'lib/api.dart',
       );
       workspace.write(
         'kareki-config.yaml',

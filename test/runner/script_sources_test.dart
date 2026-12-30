@@ -8,7 +8,7 @@ void main() {
   setUp(() {
     workspace = TestWorkspace.create('kareki_scripts_');
     workspace.writePubspec(name: 'app', dependencies: {'args', 'path'});
-    workspace.copyFixture('runner/script_sources/setup', 'lib/api.dart');
+    workspace.applyFixture('runner/script_sources/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -63,13 +63,8 @@ void main() { print(ArgParser()); used(token: 'release'); }
   }
 
   test('tool helpers are not automatically rooted', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/script_sources/tool_helpers_are_not_automatically_rooted',
-      'tool/helper.dart',
-    );
-    workspace.copyFixture(
-      'runner/script_sources/tool_helpers_are_not_automatically_rooted',
-      'release.dart',
     );
     final result = await analyze();
     expect(result.findings.map((f) => f.message), contains(contains("'used'")));
@@ -79,24 +74,25 @@ void main() { print(ArgParser()); used(token: 'release'); }
     );
   });
 
-  test('ordinary hidden source directories still contribute references', () async {
-    workspace.copyFixture(
-      'runner/script_sources/ordinary_hidden_source_directories_still_contribute',
-      'release.dart',
-    );
-    workspace.copyFixture(
-      'runner/script_sources/ordinary_hidden_source_directories_still_contribute',
-      'tool/.internal/helper.dart',
-    );
-    final result = await analyze();
-    expect(result.filesAnalyzed, 3);
-    expect(result.analysisWarnings, isEmpty);
-    expect(result.findings.where((f) => f.message.contains("'used'")), isEmpty);
-    expect(
-      result.findings.where((f) => f.message.contains("'helper'")),
-      isEmpty,
-    );
-  });
+  test(
+    'ordinary hidden source directories still contribute references',
+    () async {
+      workspace.applyFixture(
+        'runner/script_sources/ordinary_hidden_source_directories_still_contribute',
+      );
+      final result = await analyze();
+      expect(result.filesAnalyzed, 3);
+      expect(result.analysisWarnings, isEmpty);
+      expect(
+        result.findings.where((f) => f.message.contains("'used'")),
+        isEmpty,
+      );
+      expect(
+        result.findings.where((f) => f.message.contains("'helper'")),
+        isEmpty,
+      );
+    },
+  );
 
   test('prunes build caches and respects nested package ownership', () async {
     workspace.write('pubspec.yaml', '''
@@ -114,16 +110,15 @@ environment:
 dependencies:
   args: any
 ''');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/script_sources/prunes_build_caches_and_respects_nested_package',
-      'tools/child/release.dart',
     );
     for (final dir in ['tool/build', 'tools/.dart_tool', 'tool/.git']) {
       workspace.write('$dir/ignored.dart', 'not valid Dart code');
     }
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/script_sources/prunes_build_caches_and_respects_nested_package',
-      'release.dart',
+      variant: 'step_02',
     );
     final result = await analyze();
     expect(result.filesAnalyzed, 3);

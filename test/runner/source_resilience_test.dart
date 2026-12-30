@@ -43,9 +43,8 @@ void main() {
   test('invalid l10n YAML fails even a syntax-only run with its path', () async {
     workspace.write('pubspec.yaml', 'name: app\nflutter:\n  generate: true\n');
     workspace.write('l10n.yaml', 'arb-dir: [\n');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/source_resilience/invalid_l10n_yaml_fails_even_a_syntax_only_run_with_its',
-      'bin/main.dart',
     );
     await expectLater(
       KarekiRunner().run(
@@ -66,17 +65,8 @@ void main() {
   });
 
   test('an incomplete source fails without returning partial findings', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/source_resilience/an_incomplete_source_fails_without_returning_partial',
-      'lib/broken.dart',
-    );
-    workspace.copyFixture(
-      'runner/source_resilience/an_incomplete_source_fails_without_returning_partial',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/source_resilience/an_incomplete_source_fails_without_returning_partial',
-      'bin/main.dart',
     );
 
     await expectLater(

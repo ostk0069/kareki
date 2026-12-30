@@ -16,14 +16,7 @@ version: 1
 exclude:
   parameter_names: [context]
 ''');
-    workspace.copyFixture(
-      'runner/exclude_parameter_names/setup',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/exclude_parameter_names/setup',
-      'bin/main.dart',
-    );
+    workspace.applyFixture('runner/exclude_parameter_names/setup');
   });
 
   tearDown(() => workspace.dispose());

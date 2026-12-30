@@ -11,19 +11,8 @@ import '../support/test_workspace.dart';
 void main() {
   late TestWorkspace workspace;
   setUp(() {
-    workspace = TestWorkspace.create('kareki_library_batch_');
-    workspace.writePubspec();
-    workspace.copyFixture(
+    workspace = TestWorkspace.fromFixture(
       'runner/resolved_library_batch/setup',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/resolved_library_batch/setup',
-      'lib/first.dart',
-    );
-    workspace.copyFixture(
-      'runner/resolved_library_batch/setup',
-      'lib/second.dart',
     );
   });
   tearDown(() => workspace.dispose());
@@ -80,9 +69,8 @@ void main() {
   );
 
   test('errors in sibling parts still fail the entire analysis', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/resolved_library_batch/errors_in_sibling_parts_still_fail_the_entire_analysis',
-      'lib/second.dart',
     );
     await expectLater(
       resolve([
@@ -103,9 +91,8 @@ void main() {
   test(
     'units outside the collected scope do not add references or errors',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_library_batch/units_outside_the_collected_scope_do_not_add_references',
-        'lib/api.dart',
       );
       final result = await resolve([
         collect('first.dart'),
@@ -136,20 +123,14 @@ void main() {
   });
 
   test('orphan parts keep unit-level resolution and error checking', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/resolved_library_batch/orphan_parts_keep_unit_level_resolution_and_error',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/resolved_library_batch/orphan_parts_keep_unit_level_resolution_and_error',
-      'lib/first.dart',
     );
     final result = await resolve([collect('first.dart'), collect('api.dart')]);
     expect(result.reachable.map((d) => d.name), ['main']);
     expect(result.warnings, isEmpty);
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/resolved_library_batch/orphan_parts_keep_unit_level_resolution_and_error',
-      'lib/first.dart',
       variant: 'edit_2',
     );
     await expectLater(
@@ -167,17 +148,16 @@ void main() {
   test(
     'a part with nested options retains references in its owning context',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_library_batch/a_part_with_nested_options_retains_references_in_its',
-        'lib/api.dart',
       );
       workspace.write(
         'lib/nested/analysis_options.yaml',
         'analyzer:\n  exclude: [part.dart]\n',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_library_batch/a_part_with_nested_options_retains_references_in_its',
-        'lib/nested/part.dart',
+        variant: 'step_02',
       );
       final result = await resolve([
         collect('api.dart'),

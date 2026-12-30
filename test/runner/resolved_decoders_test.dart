@@ -66,7 +66,7 @@ dynamic saved;
 $extra
 Future<void> run() async { $body }
 ''');
-    workspace.copyFixture('runner/resolved_decoders/analyze', 'bin/main.dart');
+    workspace.applyFixture('runner/resolved_decoders/analyze');
     return KarekiRunner().analyze(
       RunRequest(
         rootPath: workspace.path,
@@ -211,9 +211,8 @@ $jsoncBody
     expectProtected(await analyze(jsoncBody));
   });
   test('external model never hides a decoder owned by the workspace', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/resolved_decoders/external_model_never_hides_a_decoder_owned_by_the',
-      'lib/api.dart',
     );
     final source = p.join(workspace.path, 'lib/api.dart');
     final collection = AnalysisContextCollection(includedPaths: [source]);
@@ -241,13 +240,8 @@ $jsoncBody
     }
   });
   test('same-name fake decoder is not a trusted implementation', () async {
-    dependencies.copyFixture(
+    dependencies.applyFixture(
       'runner/resolved_decoders/same_name_fake_decoder_is_not_a_trusted_implementation/dependencies',
-      'jsonc/lib/jsonc.dart',
-    );
-    dependencies.copyFixture(
-      'runner/resolved_decoders/same_name_fake_decoder_is_not_a_trusted_implementation/dependencies',
-      'jsonc/lib/src/json.dart',
     );
     packages.singleWhere((entry) => entry['name'] == 'jsonc')['rootUri'] =
         Uri.directory(p.join(dependencies.path, 'jsonc')).toString();

@@ -43,9 +43,8 @@ void main() {
         'vendor/transitive/lib/options.yaml',
         'include: package:rules/options.yaml\n',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/build_dependencies/options_includes_follow_relative_package_and_transitive',
-        'lib/main.dart',
       );
       final result = await analyze(strict: true);
       expect(result.findings.map((f) => f.stableId), ['pubdep|app|unused']);
@@ -60,33 +59,22 @@ void main() {
         dependencies: {'flutter', 'font_assets', 'unused_font'},
       );
       workspace.write('vendor/flutter/pubspec.yaml', 'name: flutter\n');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
-        'vendor/flutter/lib/src/widgets/icon_data.dart',
-      );
-      workspace.copyFixture(
-        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
-        'vendor/flutter/lib/widgets.dart',
-      );
-      workspace.copyFixture(
-        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
-        'lib/main.dart',
       );
       final result = await analyze();
       expect(result.findings.map((f) => f.stableId), [
         'pubdep|app|unused_font',
       ]);
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
-        'lib/main.dart',
         variant: 'edit_2',
       );
       expect((await analyze()).findings.map((f) => f.stableId), [
         'pubdep|app|unused_font',
       ]);
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
-        'lib/main.dart',
         variant: 'edit_3',
       );
       expect((await analyze()).findings.map((f) => f.stableId), [

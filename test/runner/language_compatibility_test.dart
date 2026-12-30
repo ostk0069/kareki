@@ -52,13 +52,8 @@ resolution: workspace
   tearDown(() => workspace.dispose());
 
   test('Dart 3.10-3.12 syntax keeps used APIs reachable', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/language_compatibility/dart_3_10_3_12_syntax_keeps_used_apis_reachable',
-      'app/lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/language_compatibility/dart_3_10_3_12_syntax_keeps_used_apis_reachable',
-      'app/bin/main.dart',
     );
 
     // Private named formals are a Dart 3.12 language feature. Earlier runtimes

@@ -12,18 +12,9 @@ void main() {
       'vendor/freezed_annotation/pubspec.yaml',
       'name: freezed_annotation\n',
     );
-    workspace.copyFixture(
-      'runner/freezed_schema/setup',
-      'vendor/freezed_annotation/lib/freezed_annotation.dart',
-    );
-    workspace.copyFixture('runner/freezed_schema/setup', 'lib/model.dart');
+    workspace.applyFixture('runner/freezed_schema/setup');
     // Keep the real annotation explicitly prefixed in this same-name test.
-    workspace.copyFixture('runner/freezed_schema/setup', 'lib/other.dart');
-    workspace.copyFixture(
-      'runner/freezed_schema/setup',
-      'lib/model.freezed.dart',
-    );
-    workspace.copyFixture('runner/freezed_schema/setup', 'bin/main.dart');
+    workspace.applyFixture('runner/freezed_schema/setup', variant: 'step_02');
   });
   tearDown(() => workspace.dispose());
 
@@ -64,21 +55,8 @@ void main() {
   test(
     'JSON generation switches follow annotation identity, shape and options',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
-        'vendor/freezed_annotation/lib/freezed_annotation.dart',
-      );
-      workspace.copyFixture(
-        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
-        'lib/json.g.dart',
-      );
-      workspace.copyFixture(
-        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
-        'lib/json.dart',
-      );
-      workspace.copyFixture(
-        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);

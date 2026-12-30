@@ -13,22 +13,7 @@ import '../support/test_workspace.dart';
 void main() {
   late TestWorkspace workspace;
   setUp(() {
-    workspace = TestWorkspace.create('kareki_asset_cli_');
-    workspace.write('pubspec.yaml', '''
-name: runner_fixture
-environment:
-  sdk: '>=3.10.0 <4.0.0'
-flutter:
-  assets:
-    - assets/
-  fonts:
-    - family: ExampleFont
-      fonts:
-        - asset: fonts/example.ttf
-''');
-    workspace.write('assets/used.png', 'image');
-    workspace.write('assets/dead.png', 'image');
-    workspace.copyFixture('cli/unused_asset_cli/setup', 'lib/main.dart');
+    workspace = TestWorkspace.fromFixture('cli/unused_asset_cli/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -132,9 +117,8 @@ flutter_gen:
       'colors.xml',
       '<resources>\n<color name="black">#000000</color>\n</resources>',
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'cli/unused_asset_cli/xml_color_json_baseline_stability_and_doctor_exclusions',
-      'lib/gen/colors.gen.dart',
     );
     final result = await run(['--rule', 'unused_asset', '--format', 'json']);
     expect(result.exitCode, 1, reason: result.stderr);

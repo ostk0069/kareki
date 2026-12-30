@@ -80,17 +80,15 @@ class TestWorkspace {
     }
   }
 
-  /// Copy a fixture file into the existing sandbox. Keep this for tests
-  /// that intentionally edit files between analyses, or generate some inputs.
-  void copyFixture(String caseId, String relativePath, {String? variant}) {
-    copyFixtureFile(
+  /// Apply an entire fixture or named overlay to an existing sandbox.
+  /// Use this only when the test shares setup or deliberately changes files
+  /// between analyses. A manifest change is bootstrapped once, after copying.
+  void applyFixture(String caseId, {String? variant}) {
+    final copiedPubspec = copyFixtureDirectory(
       fixtureDirectory(caseId, variant: variant),
-      relativePath,
       directory,
     );
-    if (bootstrap && p.basename(relativePath) == 'pubspec.yaml') {
-      configureTestPackages(path);
-    }
+    if (bootstrap && copiedPubspec) configureTestPackages(path);
   }
 
   void writePubspec({

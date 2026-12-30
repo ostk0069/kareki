@@ -72,9 +72,8 @@ void main() {
   test(
     'runtime entry arguments are supplied but member homonyms are not',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/runtime_entry_arguments_are_supplied_but_member_homonyms',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -85,9 +84,8 @@ void main() {
   );
 
   test('named main parameters are not treated as runtime arguments', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/resolved_arguments/named_main_parameters_are_not_treated_as_runtime',
-      'bin/main.dart',
     );
     expect(messages(await analyze()), contains(contains("'argument'")));
   });
@@ -415,9 +413,8 @@ class Child extends Base { Child(super.requiredValue, [super.renamed]); }
         unorderedEquals([contains("'extra' of 'Base()'")]),
       );
       expect(result.analysisWarnings, isEmpty);
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/positional_super_formals_retain_positions_and_inherited',
-        'bin/main.dart',
       );
       result = await analyze();
       expect(
@@ -445,9 +442,8 @@ final n = named; n(); final p = positional; p(0);
       expect(result.findings, isEmpty);
       expect(result.analysisWarnings, isEmpty);
       // A partially proven callable still protects its remaining parameters.
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/known_named_and_positional_usage_settles_unused_argument',
-        'bin/main.dart',
       );
       final partial = await analyze();
       expect(partial.findings, isEmpty);
@@ -559,13 +555,8 @@ void target({int? value}) { print(value); }
 void hidden({int? value}) { print(value); }
 void callback({int? value}) { print(value); }
 ''', 'target(); final fn = callback; fn(value: 1);');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/show_and_hide_do_not_escape_functions_while_actual_tear',
-        'lib/export.dart',
-      );
-      workspace.copyFixture(
-        'runner/resolved_arguments/show_and_hide_do_not_escape_functions_while_actual_tear',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -680,17 +671,8 @@ void save({int? value}) { print(value); }
         "part 'piece.dart';\nvoid save({int? value}) { print(value); }\nextension Ext on String { void send({int? value}) { print(value); } }",
         "'a'.send(value: 1);",
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
-        'lib/piece.dart',
-      );
-      workspace.copyFixture(
-        'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
-        'lib/client.g.dart',
       );
       final result = await analyze();
       expect(result.findings.single.filePath, endsWith('other.dart'));
@@ -775,13 +757,8 @@ class B { void save({int? value}) { print(value); } }
         "export 'stub.dart' if (dart.library.html) 'web.dart';",
         'save(value: 1);',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/conditional_alternatives_never_suggest_removing_platform',
-        'lib/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/resolved_arguments/conditional_alternatives_never_suggest_removing_platform',
-        'lib/web.dart',
       );
       expect((await analyze()).findings, isEmpty);
     },
@@ -816,9 +793,8 @@ class B { void save({int? value}) { print(value); } }
       result = await DoctorRunner().analyze(doctorRequest());
       expect(result.findings.map((f) => f.subject), ['nonexistent']);
       workspace.write('kareki-config.yaml', '');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/doctor_uses_resolved_findings_for_parameter_exclusions',
-        'lib/api.dart',
       );
       expect((await DoctorRunner().analyze(doctorRequest())).findings, isEmpty);
     },
@@ -909,9 +885,8 @@ class B {
         0,
       );
       workspace.write('baseline.json', 'do not change');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/resolved_arguments/doctor_cli_rejects_removed_mode_options_and_incomplete',
-        'lib/broken.dart',
       );
       expect(
         await runDoctor([

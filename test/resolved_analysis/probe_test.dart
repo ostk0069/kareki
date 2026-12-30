@@ -322,23 +322,16 @@ ${name == 'app' ? 'dependencies:\n  alpha:\n    path: ../alpha\n  beta:\n    pat
         );
       }
     }
-    workspace.copyFixture(
-      'resolved_analysis/probe/workspace_setup',
-      'packages/alpha/lib/api.dart',
-    );
+    workspace.applyFixture('resolved_analysis/probe/workspace_setup');
     workspace.write('packages/alpha/lib/src/model.dart', _alpha);
-    workspace.copyFixture(
+    workspace.applyFixture(
       'resolved_analysis/probe/workspace_setup',
-      'packages/alpha/lib/src/model_part.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/probe/workspace_setup',
-      'packages/beta/lib/api.dart',
+      variant: 'step_02',
     );
     workspace.write('packages/app/bin/main.dart', _app);
-    workspace.copyFixture(
+    workspace.applyFixture(
       'resolved_analysis/probe/workspace_setup',
-      'packages/app/lib/client.g.dart',
+      variant: 'step_03',
     );
   }
 

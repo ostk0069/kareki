@@ -27,18 +27,7 @@ void main() {
         ],
       }),
     );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/setup',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/setup',
-      'lib/io.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/setup',
-      'lib/web.dart',
-    );
+    workspace.applyFixture('resolved_analysis/conditional_probe/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -60,9 +49,8 @@ void main() {
   test(
     'body syntax is validated using the owning package language version',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/body_syntax_is_validated_using_the_owning_package',
-        'lib/api.dart',
       );
       final overlay = ConditionalSourceOverlay(
         conditionalProbeProfiles['web-js']!,
@@ -128,9 +116,8 @@ void main() {
       const source =
           "/// 😀\r\nexport 'stub.dart'\r\n if (dart.library.html) 'web.dart' show platform;\r\nvoid same() {}\r\n";
       workspace.write('lib/api.dart', source);
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/exports_prefixes_combinators_unicode_and_crlf_preserve',
-        'lib/client.dart',
       );
       final ids = <ProbeId>{};
       for (final name in ['native', 'web-js']) {
@@ -164,9 +151,8 @@ void main() {
   test(
     'first matching condition wins, including explicit string comparisons',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/first_matching_condition_wins_including_explicit_string',
-        'lib/api.dart',
       );
       expect(
         targets(
@@ -211,24 +197,22 @@ void main() {
     },
   );
 
-  test('transitive conditional exports are selected in the same profile', () async {
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/transitive_conditional_exports_are_selected_in_the_same',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/transitive_conditional_exports_are_selected_in_the_same',
-      'lib/facade.dart',
-    );
-    final overlay = ConditionalSourceOverlay(
-      conditionalProbeProfiles['web-js']!,
-    );
-    expect(targets(await resolve(overlay)), {'web.dart'});
-    expect(
-      overlay.selections.any((s) => s.path.endsWith('facade.dart')),
-      isTrue,
-    );
-  });
+  test(
+    'transitive conditional exports are selected in the same profile',
+    () async {
+      workspace.applyFixture(
+        'resolved_analysis/conditional_probe/transitive_conditional_exports_are_selected_in_the_same',
+      );
+      final overlay = ConditionalSourceOverlay(
+        conditionalProbeProfiles['web-js']!,
+      );
+      expect(targets(await resolve(overlay)), {'web.dart'});
+      expect(
+        overlay.selections.any((s) => s.path.endsWith('facade.dart')),
+        isTrue,
+      );
+    },
+  );
 
   test('dependency package conditional exports are also selected', () async {
     final config = File(
@@ -243,21 +227,8 @@ void main() {
       'languageVersion': '3.10',
     });
     workspace.write('.dart_tool/package_config.json', jsonEncode(parsed));
-    workspace.copyFixture(
+    workspace.applyFixture(
       'resolved_analysis/conditional_probe/dependency_package_conditional_exports_are_also_selected',
-      'dependency/lib/api.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/dependency_package_conditional_exports_are_also_selected',
-      'dependency/lib/default.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/dependency_package_conditional_exports_are_also_selected',
-      'dependency/lib/browser.dart',
-    );
-    workspace.copyFixture(
-      'resolved_analysis/conditional_probe/dependency_package_conditional_exports_are_also_selected',
-      'lib/api.dart',
     );
     final overlay = ConditionalSourceOverlay(
       conditionalProbeProfiles['web-js']!,
@@ -272,9 +243,8 @@ void main() {
   test(
     'missing alternate libraries and incompatible APIs are not successes',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/missing_alternate_libraries_and_incompatible_apis_are',
-        'lib/api.dart',
       );
       final missing = await resolve(
         ConditionalSourceOverlay(conditionalProbeProfiles['web-js']!),
@@ -283,9 +253,9 @@ void main() {
         missing.diagnostics.where((d) => d.severity == 'ERROR'),
         isNotEmpty,
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/missing_alternate_libraries_and_incompatible_apis_are',
-        'lib/missing.dart',
+        variant: 'step_02',
       );
       final mismatch = await resolve(
         ConditionalSourceOverlay(conditionalProbeProfiles['web-js']!),
@@ -304,9 +274,8 @@ void main() {
         'analysis_options.yaml',
         'analyzer:\n  exclude:\n    - lib/api.dart\n',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'resolved_analysis/conditional_probe/analyzer_excluded_inputs_remain_accessible_in_the_owning',
-        'lib/api.dart',
       );
       expect(
         targets(
@@ -320,9 +289,8 @@ void main() {
   );
 
   test('new overlays read changed sources without old selection state', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'resolved_analysis/conditional_probe/new_overlays_read_changed_sources_without_old_selection',
-      'lib/api.dart',
     );
     expect(
       targets(
@@ -332,9 +300,8 @@ void main() {
       ),
       {'web.dart'},
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'resolved_analysis/conditional_probe/new_overlays_read_changed_sources_without_old_selection',
-      'lib/api.dart',
       variant: 'edit_2',
     );
     expect(

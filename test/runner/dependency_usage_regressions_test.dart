@@ -8,10 +8,7 @@ void main() {
   setUp(() {
     workspace = TestWorkspace.create('kareki_dependency_usage_');
     workspace.writePubspec(name: 'app');
-    workspace.copyFixture(
-      'runner/dependency_usage_regressions/setup',
-      'lib/main.dart',
-    );
+    workspace.applyFixture('runner/dependency_usage_regressions/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -32,13 +29,8 @@ void main() {
       name: 'app',
       dependencies: {'collection', 'path', 'unused'},
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/dependency_usage_regressions/build_and_link_hooks_retain_only_their_imported',
-      'hook/build.dart',
-    );
-    workspace.copyFixture(
-      'runner/dependency_usage_regressions/build_and_link_hooks_retain_only_their_imported',
-      'hook/link.dart',
     );
     expect(await unused(), ['pubdep|app|unused']);
   });
@@ -61,9 +53,8 @@ ${registered ? 'resolution: workspace' : ''}
 dependencies:
   collection: any
 ''');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/dependency_usage_regressions/nested_example_ownership_registered_registered',
-        'example/lib/main.dart',
       );
       expect(await unused(), ['pubdep|app|collection']);
     });
@@ -75,9 +66,8 @@ dependencies:
       dependencies: {'collection', 'unused'},
       devDependencies: {'path', 'unused_dev'},
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/dependency_usage_regressions/documentation_imports_count_in_normal_and_strict_modes',
-      'lib/main.dart',
     );
     expect(await unused(), ['pubdep|app|unused']);
     expect(await unused(strict: true), [

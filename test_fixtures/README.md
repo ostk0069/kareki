@@ -22,12 +22,17 @@ runner/reachability/abstract_getter/super_dispatch/
   (optionally pass `variant: 'explicit_this'`). Dispose of the workspace with
   `addTearDown(workspace.dispose)`. The files are copied into a fresh temp
   directory, the overlay applied, and package configuration generated once.
-- For tests that build a workspace dynamically or deliberately change files
-  during analysis, use `workspace.copyFixture(caseId, relativePath)` (or the
-  same method with the named variant). Shared setup is in the suite's
-  `setup` case; the test still chooses *when* to copy or overwrite files.
-  Some migrated sequential edits have names like `edit_2`; use semantic names
-  for new variants. Separate external workspaces have their own case paths.
+- For existing suites with shared setup, apply **one case directory** with
+  `workspace.applyFixture(caseId)`. Do not copy individual fixture files.
+  Tests that deliberately change the workspace during analysis apply one named
+  overlay with `workspace.applyFixture(caseId, variant: '...')` at the point
+  of the change. Older sequential cases use `step_02` or `edit_2`; give new
+  variants semantic names. Shared setup and external workspaces have separate
+  case paths. If a fixture contains a pubspec, package configuration is rebuilt
+  once after the entire overlay is copied.
+- Use complete workspaces via `fromFixture` for new, self-contained tests and
+  static suite setup. The temporary workspace is an isolation boundary, not a
+  separate fixture for every source file or a second test framework.
 - Keep expectations in the corresponding `*_test.dart` test, not in fixture
   code. Assert both positive and negative findings. Use the real Kareki runner.
 - Keep generated input and genuinely parameterized source strings inline where

@@ -71,9 +71,8 @@ abstract final class $className {
 
   test('color identity, aliases, accent members and XML source spans', () async {
     setup();
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/unused_color/color_identity_aliases_accent_members_and_xml_source',
-      'lib/main.dart',
     );
     final result = await analyze();
     expect(messages(result), {"Unused color 'dead_color'."});
@@ -90,9 +89,8 @@ abstract final class $className {
     'material base alone retains both generated members of its XML color',
     () async {
       setup();
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/unused_color/material_base_alone_retains_both_generated_members_of',
-        'lib/main.dart',
       );
       expect(messages(await analyze()), {
         "Unused color 'used_color'.",
@@ -104,34 +102,34 @@ abstract final class $className {
 
   test('imports and class references alone do not retain colors', () async {
     setup();
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/unused_color/imports_and_class_references_alone_do_not_retain_colors',
-      'lib/main.dart',
     );
     expect((await analyze()).findings, hasLength(4));
     expect(NonDartAssetUsage.collect(workspace.path, load()), isEmpty);
   });
 
-  test('reexports and cross-package references preserve source identity', () async {
-    workspace.write('pubspec.yaml', 'name: root\nworkspace: [app, palette]\n');
-    setup(prefix: 'palette/', name: 'palette', className: 'MyColors');
-    setup(prefix: 'app/', name: 'app');
-    workspace.copyFixture(
-      'runner/unused_color/reexports_and_cross_package_references_preserve_source',
-      'app/lib/palette.dart',
-    );
-    workspace.copyFixture(
-      'runner/unused_color/reexports_and_cross_package_references_preserve_source',
-      'app/lib/main.dart',
-    );
-    final result = await analyze(packages: {'palette'});
-    expect(messages(result), {
-      "Unused color 'dead_color'.",
-      "Unused color 'brand'.",
-      "Unused color 'accent_only'.",
-    });
-    expect(result.findings.every((f) => f.packageName == 'palette'), isTrue);
-  });
+  test(
+    'reexports and cross-package references preserve source identity',
+    () async {
+      workspace.write(
+        'pubspec.yaml',
+        'name: root\nworkspace: [app, palette]\n',
+      );
+      setup(prefix: 'palette/', name: 'palette', className: 'MyColors');
+      setup(prefix: 'app/', name: 'app');
+      workspace.applyFixture(
+        'runner/unused_color/reexports_and_cross_package_references_preserve_source',
+      );
+      final result = await analyze(packages: {'palette'});
+      expect(messages(result), {
+        "Unused color 'dead_color'.",
+        "Unused color 'brand'.",
+        "Unused color 'accent_only'.",
+      });
+      expect(result.findings.every((f) => f.packageName == 'palette'), isTrue);
+    },
+  );
 
   test(
     'build.yaml deep overrides, custom output outside lib and old headers',
@@ -163,9 +161,8 @@ targets:
           '',
         ),
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/unused_color/build_yaml_deep_overrides_custom_output_outside_lib_and',
-        'bin/main.dart',
       );
       expect((await analyze()).findings, hasLength(3));
     },
@@ -173,9 +170,8 @@ targets:
 
   test('missing output, wrong class and stale member API fail closed', () async {
     setup();
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/unused_color/missing_output_wrong_class_and_stale_member_api_fail',
-      'lib/main.dart',
     );
     final output = File(p.join(workspace.path, 'lib/gen/colors.gen.dart'));
     final content = output.readAsStringSync();
@@ -195,9 +191,8 @@ targets:
 
   test('XML exclusions and names use the original resource', () async {
     setup();
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/unused_color/xml_exclusions_and_names_use_the_original_resource',
-      'lib/main.dart',
     );
     workspace.write('kareki-config.yaml', '''
 exclude:
@@ -215,9 +210,8 @@ name: runner_fixture
 flutter_gen:
   colors: {enabled: false, inputs: [missing.xml]}
 ''');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/unused_color/disabled_colors_and_empty_config_need_no_generated',
-      'lib/main.dart',
     );
     expect((await analyze()).findings, isEmpty);
     for (final config in ['{}', '{colors: {}}', '{colors: {inputs: []}}']) {

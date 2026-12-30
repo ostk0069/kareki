@@ -7,14 +7,7 @@ void main() {
   late TestWorkspace workspace;
   late KarekiConfig config;
   setUp(() {
-    workspace = TestWorkspace.create('kareki_variants_');
-    workspace.writePubspec();
-    workspace.write('kareki-config.yaml', '''
-exclude:
-  parameter_names: [option]
-''');
-    workspace.copyFixture('runner/analysis_variants/setup', 'lib/api.dart');
-    workspace.copyFixture('runner/analysis_variants/setup', 'bin/main.dart');
+    workspace = TestWorkspace.fromFixture('runner/analysis_variants/setup');
     config = KarekiConfig.load(workspace.path);
   });
   tearDown(() => workspace.dispose());
@@ -58,14 +51,13 @@ exclude:
       disregardParameterNameExcludes: true,
     );
     expect((await runner.analyze(request)).findings, hasLength(1));
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/analysis_variants/a_later_invocation_sees_source_edits_and_resolution',
-      'bin/main.dart',
     );
     expect((await runner.analyze(request)).findings, isEmpty);
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/analysis_variants/a_later_invocation_sees_source_edits_and_resolution',
-      'lib/broken.dart',
+      variant: 'step_02',
     );
     await expectLater(
       runner.analyzeVariants([request, request]),

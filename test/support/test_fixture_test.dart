@@ -65,7 +65,7 @@ void main() {
       File(p.join(overlay.path, 'lib', 'api.dart')).readAsBytesSync(),
       File(p.join(base.path, 'lib', 'api.dart')).readAsBytesSync(),
     );
-    base.copyFixture(_caseId, 'bin/main.dart', variant: 'explicit_this');
+    base.applyFixture(_caseId, variant: 'explicit_this');
     expect(
       File(p.join(base.path, 'bin', 'main.dart')).readAsBytesSync(),
       File(p.join(overlay.path, 'bin', 'main.dart')).readAsBytesSync(),
@@ -78,7 +78,7 @@ void main() {
     final workspace = TestWorkspace.fromFixture(_caseId);
     addTearDown(workspace.dispose);
     expect(
-      () => workspace.copyFixture(_caseId, '../pubspec.yaml'),
+      () => workspace.applyFixture(_caseId, variant: '../workspace'),
       throwsArgumentError,
     );
   });

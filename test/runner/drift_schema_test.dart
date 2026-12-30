@@ -13,13 +13,7 @@ void main() {
     workspace.writePubspec();
     // A resolved dependency fixture, not a name-based annotation exemption.
     workspace.write('vendor/drift/pubspec.yaml', 'name: drift\n');
-    workspace.copyFixture(
-      'runner/drift_schema/setup',
-      'vendor/drift/lib/drift.dart',
-    );
-    workspace.copyFixture('runner/drift_schema/setup', 'lib/schema.dart');
-    workspace.copyFixture('runner/drift_schema/setup', 'lib/homonym.dart');
-    workspace.copyFixture('runner/drift_schema/setup', 'bin/main.dart');
+    workspace.applyFixture('runner/drift_schema/setup');
   });
 
   tearDown(() => workspace.dispose());
@@ -65,9 +59,8 @@ void main() {
   });
 
   test('generated overrides do not hide the original schema input', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/drift_schema/generated_overrides_do_not_hide_the_original_schema',
-      'lib/schema.g.dart',
     );
     expect(await findings(), isNot(contains(contains("'Messages.message'"))));
   });

@@ -28,17 +28,14 @@ void main() {
   );
 
   setUp(() {
-    workspace = TestWorkspace.create('kareki_private_');
-    workspace.writePubspec(name: 'app');
-    workspace.copyFixture('runner/private_declarations/setup', 'lib/api.dart');
+    workspace = TestWorkspace.fromFixture('runner/private_declarations/setup');
     mainBody('run();');
   });
   tearDown(() => workspace.dispose());
 
   test('reports private top-level declarations and precise locations', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/reports_private_top_level_declarations_and_precise',
-      'lib/api.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
@@ -73,9 +70,8 @@ void main() {
   });
 
   test('used private types retain calls but not unrelated members', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/used_private_types_retain_calls_but_not_unrelated',
-      'lib/api.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
@@ -92,9 +88,8 @@ void main() {
   });
 
   test('private members of a public type are checked independently', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/private_members_of_a_public_type_are_checked',
-      'lib/api.dart',
     );
     expect(
       unused(await analyze()),
@@ -106,9 +101,8 @@ void main() {
   });
 
   test('dead references and private cycles do not retain declarations', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/dead_references_and_private_cycles_do_not_retain',
-      'lib/api.dart',
     );
     expect(
       unused(await analyze()),
@@ -154,17 +148,8 @@ void _dependency() {}
   }
 
   test('parts share private identities but separate libraries do not', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/parts_share_private_identities_but_separate_libraries_do',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/private_declarations/parts_share_private_identities_but_separate_libraries_do',
-      'lib/impl.dart',
-    );
-    workspace.copyFixture(
-      'runner/private_declarations/parts_share_private_identities_but_separate_libraries_do',
-      'lib/other.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
@@ -172,38 +157,31 @@ void _dependency() {}
     expect(result.findings.single.filePath, endsWith('/lib/other.dart'));
   });
 
-  test('dynamic private targets are retained only within their library', () async {
-    workspace.copyFixture(
-      'runner/private_declarations/dynamic_private_targets_are_retained_only_within_their',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/private_declarations/dynamic_private_targets_are_retained_only_within_their',
-      'lib/impl.dart',
-    );
-    workspace.copyFixture(
-      'runner/private_declarations/dynamic_private_targets_are_retained_only_within_their',
-      'lib/other.dart',
-    );
-    final result = await analyze();
-    expect(
-      unused(result),
-      unorderedEquals([
-        "Unused private classDecl '_Other'.",
-        "Unused private method '_Other._method'.",
-      ]),
-    );
-    expect(result.analysisWarnings, hasLength(1));
-    expect(result.analysisWarnings.single, contains('impl.dart'));
-    expect(result.analysisWarnings.single, isNot(contains('other.dart')));
-  });
+  test(
+    'dynamic private targets are retained only within their library',
+    () async {
+      workspace.applyFixture(
+        'runner/private_declarations/dynamic_private_targets_are_retained_only_within_their',
+      );
+      final result = await analyze();
+      expect(
+        unused(result),
+        unorderedEquals([
+          "Unused private classDecl '_Other'.",
+          "Unused private method '_Other._method'.",
+        ]),
+      );
+      expect(result.analysisWarnings, hasLength(1));
+      expect(result.analysisWarnings.single, contains('impl.dart'));
+      expect(result.analysisWarnings.single, isNot(contains('other.dart')));
+    },
+  );
 
   test(
     'constructors, accessors, tear-offs and initializers retain dependencies',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/constructors_accessors_tear_offs_and_initializers_retain',
-        'lib/api.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -212,9 +190,8 @@ void _dependency() {}
   );
 
   test('same-library private overrides and runtime hooks are retained', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/same_library_private_overrides_and_runtime_hooks_are',
-      'lib/api.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
@@ -228,21 +205,8 @@ void _dependency() {}
         'kareki-config.yaml',
         'entry_points:\n  files: [lib/api.dart]\n',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/explicit_entry_files_and_generated_files_retain_private',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/private_declarations/explicit_entry_files_and_generated_files_retain_private',
-        'bin/main.dart',
-      );
-      workspace.copyFixture(
-        'runner/private_declarations/explicit_entry_files_and_generated_files_retain_private',
-        'lib/use.g.dart',
-      );
-      workspace.copyFixture(
-        'runner/private_declarations/explicit_entry_files_and_generated_files_retain_private',
-        'lib/shared.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -259,9 +223,8 @@ entry_points:
 keep_alive_annotations:
   custom: [_Keep]
 ''');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/keep_alive_annotations_and_explicit_names_retain_private',
-        'lib/api.dart',
       );
       expect(unused(await analyze()), isEmpty);
     },
@@ -270,13 +233,8 @@ keep_alive_annotations:
   test(
     'private test-only helpers are alive without public test-only findings',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/private_test_only_helpers_are_alive_without_public_test',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/private_declarations/private_test_only_helpers_are_alive_without_public_test',
-        'test/api_test.dart',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -291,9 +249,8 @@ keep_alive_annotations:
     'suppression, name exclusions, baseline and doctor recognize private findings',
     () async {
       workspace.write('kareki-config.yaml', 'exclude:\n  names: [_excluded]\n');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/suppression_name_exclusions_baseline_and_doctor',
-        'lib/api.dart',
       );
       final result = await analyze();
       expect(unused(result), ["Unused private function '_dead'."]);
@@ -305,9 +262,8 @@ keep_alive_annotations:
         baseline.contains(result.findings.single, rootPath: workspace.path),
         isTrue,
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/suppression_name_exclusions_baseline_and_doctor',
-        'lib/api.dart',
         variant: 'edit_2',
       );
       expect(
@@ -329,18 +285,16 @@ keep_alive_annotations:
   );
 
   test('file-level ignores and rule disabling apply to private findings', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/file_level_ignores_and_rule_disabling_apply_to_private',
-      'lib/api.dart',
     );
     expect(unused(await analyze()), isEmpty);
     workspace.write(
       'kareki-config.yaml',
       'ignore:\n  rules: [unused_element]\n',
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/file_level_ignores_and_rule_disabling_apply_to_private',
-      'lib/api.dart',
       variant: 'edit_2',
     );
     expect((await analyze()).findings, isEmpty);
@@ -349,9 +303,8 @@ keep_alive_annotations:
   test(
     'private enum values and language declarations retain exact uses',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/private_enum_values_and_language_declarations_retain',
-        'lib/api.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -361,9 +314,8 @@ keep_alive_annotations:
 
   test('private primary constructor fields use resolved identities', () async {
     if (!supportsPrimaryConstructors) return;
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/private_declarations/private_primary_constructor_fields_use_resolved',
-      'lib/api.dart',
     );
     configureTestPackages(workspace.path, languageVersion: testLanguageVersion);
     final result = await analyze();
@@ -374,9 +326,8 @@ keep_alive_annotations:
   test(
     'sole private constructors preserve intentional construction barriers',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/private_declarations/sole_private_constructors_preserve_intentional',
-        'lib/api.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);

@@ -46,10 +46,7 @@ void main() {
         ],
       }),
     );
-    external.copyFixture(
-      'runner/resolved_external_callbacks/setup/external',
-      'lib/api.dart',
-    );
+    external.applyFixture('runner/resolved_external_callbacks/setup/external');
   });
 
   tearDown(() {
@@ -66,10 +63,7 @@ import 'package:dartx/dartx.dart';
 $declarations
 void run() { $body }
 ''');
-    workspace.copyFixture(
-      'runner/resolved_external_callbacks/analyze',
-      'bin/main.dart',
-    );
+    workspace.applyFixture('runner/resolved_external_callbacks/analyze');
     return KarekiRunner().analyze(
       RunRequest(
         rootPath: workspace.path,
@@ -151,9 +145,8 @@ class Product { Product.make(int value, {int optional = 0}) { print(optional); }
   test(
     'external top-level static and extension consumers share the bounded proof',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/external_top_level_static_and_extension_consumers_share/external',
-        'lib/api.dart',
       );
       expectProven(
         await analyze(
@@ -163,24 +156,21 @@ class Product { Product.make(int value, {int optional = 0}) { print(optional); }
       );
     },
   );
-  test('external part declarations are resolved in their owning library', () async {
-    external.copyFixture(
-      'runner/resolved_external_callbacks/external_part_declarations_are_resolved_in_their_owning/external',
-      'lib/api.dart',
-    );
-    external.copyFixture(
-      'runner/resolved_external_callbacks/external_part_declarations_are_resolved_in_their_owning/external',
-      'lib/body.dart',
-    );
-    expectProven(await analyze(target, 'consume(target);'));
-  });
+  test(
+    'external part declarations are resolved in their owning library',
+    () async {
+      external.applyFixture(
+        'runner/resolved_external_callbacks/external_part_declarations_are_resolved_in_their_owning/external',
+      );
+      expectProven(await analyze(target, 'consume(target);'));
+    },
+  );
   test(
     'external source changes are reanalyzed rather than trusting old approval',
     () async {
       expectProven(await analyze(target, 'consume(target);'));
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/external_source_changes_are_reanalyzed_rather_than/external',
-        'lib/api.dart',
       );
       expectProtected(await analyze(target, 'consume(target);'));
     },
@@ -224,9 +214,8 @@ Iterable<Object?> consume(int Function(int) callback) sync* { $body }
   test(
     'same-named external consumers keep separate parameter identities',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/same_named_external_consumers_keep_separate_parameter/external',
-        'lib/api.dart',
       );
       final result = await analyze('''
 $target
@@ -239,9 +228,8 @@ int unknown(int value, {int extra = 0}) => extra;
   test(
     'resolved external calls retain actually supplied named arguments',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/resolved_external_calls_retain_actually_supplied_named/external',
-        'lib/api.dart',
       );
       final result = await analyze('''
 int target(int value, {int used = 0, int absent = 0}) => used + absent;
@@ -442,9 +430,8 @@ class Child extends Route { Child() : super(builder: stored); }
   test(
     'stored named argument evidence keeps other escaped parameters unknown',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/stored_named_argument_evidence_keeps_other_escaped/external',
-        'lib/api.dart',
       );
       final result = await analyze(
         'int stored({int used = 0, int unknown = 0}) => used;',
@@ -503,9 +490,8 @@ class Route { Route({Builder? builder}) { $body } }
   test(
     'same-named fields in unrelated owners do not exchange stored evidence',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/same_named_fields_in_unrelated_owners_do_not_exchange/external',
-        'lib/api.dart',
       );
       expectProtected(await analyze(target, 'Safe(target);'));
     },
@@ -546,9 +532,8 @@ class Route { Route({Builder? builder}) { $body } }
   test(
     'all potentially supplied arguments are retained without an uncertainty warning',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/all_potentially_supplied_arguments_are_retained_without/external',
-        'lib/api.dart',
       );
       final result = await analyze(target, 'Consumer(target);');
       expect(result.findings, isEmpty);
@@ -587,13 +572,8 @@ class Consumer {
   test(
     'positional redirects super forwarding and part calls preserve identity',
     () async {
-      external.copyFixture(
+      external.applyFixture(
         'runner/resolved_external_callbacks/positional_redirects_super_forwarding_and_part_calls/external',
-        'lib/api.dart',
-      );
-      external.copyFixture(
-        'runner/resolved_external_callbacks/positional_redirects_super_forwarding_and_part_calls/external',
-        'lib/part.dart',
       );
       final result = await analyze(target, 'Route(0, target);');
       expect(result.findings, isEmpty);

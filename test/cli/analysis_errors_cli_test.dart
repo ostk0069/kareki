@@ -9,10 +9,7 @@ import '../support/test_workspace.dart';
 void main() {
   late TestWorkspace workspace;
   setUp(() {
-    workspace = TestWorkspace.create('kareki_analysis_errors_cli_');
-    workspace.write('pubspec.yaml', 'name: app\nflutter:\n  generate: true\n');
-    workspace.copyFixture('cli/analysis_errors_cli/setup', 'bin/main.dart');
-    workspace.write('l10n.yaml', 'arb-dir: [\n');
+    workspace = TestWorkspace.fromFixture('cli/analysis_errors_cli/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -32,7 +29,16 @@ void main() {
           arguments,
           workingDirectory: workspace.path,
         );
-        expect(executable, result);
+        expect(executable.exitCode, result.exitCode);
+        expect(executable.stdout, result.stdout);
+        final relativeInput = p.relative(
+          p.join(workspace.path, 'l10n.yaml'),
+          from: Directory.current.path,
+        );
+        expect(
+          executable.stderr,
+          result.stderr.replaceAll(relativeInput, 'l10n.yaml'),
+        );
       }
       expect(result.exitCode, 2, reason: result.stderr);
       // Incomplete analysis must not publish a partial/empty findings report.

@@ -31,13 +31,8 @@ resolution: workspace
   tearDown(() => workspace.dispose());
 
   test('primary constructors participate in all applicable rules', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/primary_constructor_rule/primary_constructors_participate_in_all_applicable_rules',
-      'app/lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/primary_constructor_rule/primary_constructors_participate_in_all_applicable_rules',
-      'app/bin/main.dart',
     );
 
     configureTestPackages(workspace.path, languageVersion: testLanguageVersion);

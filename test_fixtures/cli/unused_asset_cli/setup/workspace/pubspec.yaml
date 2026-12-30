@@ -1,0 +1,10 @@
+name: runner_fixture
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+flutter:
+  assets:
+    - assets/
+  fonts:
+    - family: ExampleFont
+      fonts:
+        - asset: fonts/example.ttf

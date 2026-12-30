@@ -55,21 +55,20 @@ void main() {
     );
     addTearDown(workspace.dispose);
     workspace.write('pubspec.yaml', 'name: parent');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'workspace/dart_source_files/nested_pubspec_boundaries_also_apply_to_source_trees_and',
-      'lib/main.dart',
     );
     workspace.write('lib/l10n/app_en.arb', '{}');
     workspace.write('example/pubspec.yaml', 'name: child');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'workspace/dart_source_files/nested_pubspec_boundaries_also_apply_to_source_trees_and',
-      'example/main.dart',
+      variant: 'step_02',
     );
     workspace.write('example/lib/l10n/app_en.arb', '{}');
     workspace.write('tool/nested/pubspec.yaml', 'name: tooling');
-    workspace.copyFixture(
+    workspace.applyFixture(
       'workspace/dart_source_files/nested_pubspec_boundaries_also_apply_to_source_trees_and',
-      'tool/nested/main.dart',
+      variant: 'step_03',
     );
     expect(
       packageDartFiles(

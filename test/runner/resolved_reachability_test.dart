@@ -47,29 +47,20 @@ void main() {
       .map((f) => f.message);
 
   setUp(() {
-    workspace = TestWorkspace.create('kareki_resolved_runner_');
-    workspace.writePubspec(name: 'app');
+    workspace = TestWorkspace.fromFixture('runner/reachability/setup');
     configurePackages();
-    workspace.copyFixture('runner/reachability/setup', 'bin/main.dart');
-    workspace.copyFixture('runner/reachability/setup', 'lib/api.dart');
   });
   tearDown(() => workspace.dispose());
 
   test('dynamic types do not retain same-named constructors', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
-      'bin/main.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
     expect(unused(result), contains(contains("'Model.dynamic'")));
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
-      'bin/main.dart',
       variant: 'edit_2',
     );
     final used = await analyze();
@@ -78,17 +69,8 @@ void main() {
   });
 
   test('deferred loaders preserve exact references and argument usage', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
-      'lib/other.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
-      'bin/main.dart',
     );
     final result = await KarekiRunner().analyze(request(rules: RuleId.all));
     expect(result.analysisWarnings, isEmpty);
@@ -105,13 +87,8 @@ void main() {
   test(
     'null assertions retain exact fields and getters without homonym edges',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/null_assertions_retain_exact_fields_and_getters_without',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/null_assertions_retain_exact_fields_and_getters_without',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -129,17 +106,8 @@ void main() {
   test(
     'test null assertions and function calls cannot create test-only homonyms',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
-        'bin/main.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
-        'test/api_test.dart',
       );
       final result = await analyze();
       expect(result.findings, hasLength(3));
@@ -154,13 +122,8 @@ void main() {
   test(
     'typed function call syntax retains receivers and arguments only',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/typed_function_call_syntax_retains_receivers_and',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/typed_function_call_syntax_retains_receivers_and',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -181,13 +144,8 @@ void main() {
     );
     workspace.write('example/pubspec.yaml', 'name: sample\n');
     configurePackages({'app': '.', 'sample': 'example'});
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/nested_example_sources_have_one_record_set_owned_by_the',
-      'example/lib/main.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/nested_example_sources_have_one_record_set_owned_by_the',
-      'example/lib/dead.dart',
     );
     final result = await analyze();
     final exampleFindings = result.findings.where(
@@ -243,13 +201,8 @@ void main() {
   test(
     'an example without a workspace package stays owned by its parent',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/an_example_without_a_workspace_package_stays_owned_by',
-        'example/lib/main.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/an_example_without_a_workspace_package_stays_owned_by',
-        'example/lib/dead.dart',
       );
       final result = await analyze();
       final exampleFindings = result.findings.where(
@@ -265,17 +218,8 @@ void main() {
   test(
     'record fields do not retain unrelated same-named declarations',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
-        'bin/main.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
-        'test/api_test.dart',
       );
       final result = await analyze();
       // The existing reporting policy excludes dollar-prefixed names; the $1
@@ -300,13 +244,8 @@ void main() {
   test(
     'record receivers, callable arguments and extension members stay live',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/record_receivers_callable_arguments_and_extension',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/record_receivers_callable_arguments_and_extension',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(result.findings, isEmpty);
@@ -321,21 +260,8 @@ void main() {
         'analysis_options.yaml',
         "analyzer:\n  exclude: ['**/*.g.dart']\n",
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
-        'lib/api.g.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
-        'lib/client.g.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -349,9 +275,8 @@ void main() {
         ], workingDirectory: workspace.path),
         0,
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
-        'lib/client.g.dart',
         variant: 'edit_2',
       );
       workspace.write('baseline.json', 'keep existing baseline');
@@ -403,13 +328,8 @@ void main() {
         ],
       }),
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/excluded_sources_select_their_nested_package_config_and',
-      'packages/child/lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/excluded_sources_select_their_nested_package_config_and',
-      'packages/child/lib/client.g.dart',
     );
     final result = await analyze();
     expect(unused(result), isNot(contains(contains("'nestedOnly'"))));
@@ -419,9 +339,8 @@ void main() {
   test('analyzer context failures become incomplete-analysis errors', () async {
     final outside = TestWorkspace.create('kareki_outside_context_');
     try {
-      outside.copyFixture(
+      outside.applyFixture(
         'runner/reachability/analyzer_context_failures_become_incomplete_analysis/outside',
-        'outside.dart',
       );
       final path = p.join(outside.path, 'outside.dart');
       final file = DeclarationCollector().collect(
@@ -456,13 +375,8 @@ void main() {
   test(
     'dot shorthand constructors and extension types retain called bodies',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/dot_shorthand_constructors_and_extension_types_retain',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/dot_shorthand_constructors_and_extension_types_retain',
-        'bin/main.dart',
       );
       expect(unused(await analyze()), isEmpty);
     },
@@ -475,13 +389,8 @@ void main() {
         workspace.path,
         languageVersion: testLanguageVersion,
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/primary_declaring_fields_and_their_accessors_share_exact',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/primary_declaring_fields_and_their_accessors_share_exact',
-        'bin/main.dart',
       );
       if (!supportsPrimaryConstructors) {
         await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
@@ -496,13 +405,8 @@ void main() {
   test(
     'constructors, inherited setters and field formals retain dependencies',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/constructors_inherited_setters_and_field_formals_retain',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/constructors_inherited_setters_and_field_formals_retain',
-        'bin/main.dart',
       );
       expect(unused(await analyze()), isEmpty);
     },
@@ -511,13 +415,8 @@ void main() {
   test(
     'operator reads and writes, object patterns and enum constructors resolve',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/operator_reads_and_writes_object_patterns_and_enum',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/operator_reads_and_writes_object_patterns_and_enum',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result).toList(), [contains("'dead'")]);
@@ -525,81 +424,41 @@ void main() {
   );
 
   test('conditional package exports preserve every platform', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/conditional_package_exports_preserve_every_platform',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_package_exports_preserve_every_platform',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_package_exports_preserve_every_platform',
-      'lib/browser.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_package_exports_preserve_every_platform',
-      'bin/main.dart',
     );
     final result = await analyze();
     expect(unused(result), isEmpty);
     expect(result.analysisWarnings, isEmpty);
   });
 
-  test('conditional facades retain every branch body, not unused siblings', () async {
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
-      'lib/api.dart',
-    );
-    // Same public namespace; body-only dependencies can differ by branch.
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
-      'lib/browser.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
-      'lib/helpers.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
-      'bin/main.dart',
-    );
-    final result = await analyze();
-    expect(result.analysisWarnings, isEmpty);
-    expect(unused(result).where((m) => m.contains("'extra'")), hasLength(2));
-    expect(
-      unused(result).where((m) => m.contains("'unrelated'")),
-      hasLength(1),
-    );
-    expect(unused(result).any((m) => m.contains('Used')), isFalse);
-  });
+  test(
+    'conditional facades retain every branch body, not unused siblings',
+    () async {
+      workspace.applyFixture(
+        'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      );
+      // Same public namespace; body-only dependencies can differ by branch.
+      workspace.applyFixture(
+        'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+        variant: 'step_02',
+      );
+      final result = await analyze();
+      expect(result.analysisWarnings, isEmpty);
+      expect(unused(result).where((m) => m.contains("'extra'")), hasLength(2));
+      expect(
+        unused(result).where((m) => m.contains("'unrelated'")),
+        hasLength(1),
+      );
+      expect(unused(result).any((m) => m.contains('Used')), isFalse);
+    },
+  );
 
   test(
     'conditional getters retain alternate bodies with identical core types',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/conditional_getters_retain_alternate_bodies_with',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
-        'lib/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
-        'lib/helpers.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -610,21 +469,8 @@ void main() {
   test(
     'unreachable compatible facades are not unconditional production roots',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
-        'lib/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result), hasLength(2));
@@ -632,32 +478,18 @@ void main() {
     },
   );
 
-  test('conditional facade homonyms outside a directive are not joined', () async {
-    workspace.copyFixture(
-      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
-      'lib/other.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
-      'lib/unrelated.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
-      'bin/main.dart',
-    );
-    final result = await analyze();
-    expect(unused(result), hasLength(1));
-    expect(result.findings.single.filePath, endsWith('unrelated.dart'));
-    expect(result.analysisWarnings, isEmpty);
-  });
+  test(
+    'conditional facade homonyms outside a directive are not joined',
+    () async {
+      workspace.applyFixture(
+        'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      );
+      final result = await analyze();
+      expect(unused(result), hasLength(1));
+      expect(result.findings.single.filePath, endsWith('unrelated.dart'));
+      expect(result.analysisWarnings, isEmpty);
+    },
+  );
 
   for (final alternate in <String>[
     'int platform() => 1;',
@@ -676,26 +508,13 @@ void main() {
     "import 'shared.dart' if (custom.nested) 'shared.dart'; void platform() {}",
   ]) {
     test('unsupported conditional namespace retains warning: $alternate', () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/unsupported_conditional_namespace_retains_warning',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unsupported_conditional_namespace_retains_warning',
-        'lib/stub.dart',
       );
       workspace.write('lib/other.dart', alternate);
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/unsupported_conditional_namespace_retains_warning',
-        'lib/shared.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unsupported_conditional_namespace_retains_warning',
-        'lib/piece.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/unsupported_conditional_namespace_retains_warning',
-        'bin/main.dart',
+        variant: 'step_02',
       );
       final result = await analyze();
       final warning = result.analysisWarnings.firstWhere(
@@ -709,102 +528,55 @@ void main() {
     });
   }
 
-  test('conditional facades compare external return types by declaration identity', () async {
-    configurePackages({'app': '.', 'dependency': '.dependency'});
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      '.dependency/lib/shared.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      '.dependency/lib/different.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'lib/other.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'bin/main.dart',
-    );
-    final compatible = await analyze();
-    expect(unused(compatible), isEmpty);
-    expect(compatible.analysisWarnings, isEmpty);
-    // The display name stays 'Adapter', but the defining library changes.
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'lib/other.dart',
-      variant: 'edit_2',
-    );
-    final incompatible = await analyze();
-    expect(unused(incompatible), isEmpty);
-    expect(incompatible.analysisWarnings, contains(contains('Conditional')));
-    workspace.copyFixture(
-      'runner/reachability/conditional_facades_compare_external_return_types_by',
-      'lib/other.dart',
-      variant: 'edit_3',
-    );
-    expect(
-      (await analyze()).analysisWarnings,
-      contains(contains('Conditional')),
-    );
-  });
+  test(
+    'conditional facades compare external return types by declaration identity',
+    () async {
+      configurePackages({'app': '.', 'dependency': '.dependency'});
+      workspace.applyFixture(
+        'runner/reachability/conditional_facades_compare_external_return_types_by',
+      );
+      final compatible = await analyze();
+      expect(unused(compatible), isEmpty);
+      expect(compatible.analysisWarnings, isEmpty);
+      // The display name stays 'Adapter', but the defining library changes.
+      workspace.applyFixture(
+        'runner/reachability/conditional_facades_compare_external_return_types_by',
+        variant: 'edit_2',
+      );
+      final incompatible = await analyze();
+      expect(unused(incompatible), isEmpty);
+      expect(incompatible.analysisWarnings, contains(contains('Conditional')));
+      workspace.applyFixture(
+        'runner/reachability/conditional_facades_compare_external_return_types_by',
+        variant: 'edit_3',
+      );
+      expect(
+        (await analyze()).analysisWarnings,
+        contains(contains('Conditional')),
+      );
+    },
+  );
 
-  test('shared targets keep protection when any directive is unsupported', () async {
-    workspace.copyFixture(
-      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
-      'lib/unsupported.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
-      'lib/other.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
-      'bin/main.dart',
-    );
-    final result = await analyze();
-    expect(unused(result), isEmpty);
-    final warning = result.analysisWarnings.single;
-    expect(warning, contains('Conditional'));
-    expect(warning, contains('lib/unsupported.dart'));
-    expect(warning, isNot(contains('lib/api.dart:')));
-  });
+  test(
+    'shared targets keep protection when any directive is unsupported',
+    () async {
+      workspace.applyFixture(
+        'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      );
+      final result = await analyze();
+      expect(unused(result), isEmpty);
+      final warning = result.analysisWarnings.single;
+      expect(warning, contains('Conditional'));
+      expect(warning, contains('lib/unsupported.dart'));
+      expect(warning, isNot(contains('lib/api.dart:')));
+    },
+  );
 
   test(
     'prefixes and combinators retain all alternative bodies without matching unrelated imports',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
-        'lib/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -816,16 +588,15 @@ void main() {
   test(
     'all conditional branches are joined including duplicate conditions and third alternatives',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/all_conditional_branches_are_joined_including_duplicate',
-        'lib/api.dart',
       );
       for (final name in ['one', 'two', 'three']) {
         workspace.write('lib/$name.dart', 'void platform() {}');
       }
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/all_conditional_branches_are_joined_including_duplicate',
-        'bin/main.dart',
+        variant: 'step_02',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -834,25 +605,8 @@ void main() {
   );
 
   test('test-only references keep conditional alternatives test-only', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/test_only_references_keep_conditional_alternatives_test',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
-      'lib/other.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
-      'bin/main.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
-      'test/usage_test.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
@@ -866,21 +620,8 @@ void main() {
   test(
     'mixed test and production conditional targets keep production protection',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/mixed_test_and_production_conditional_targets_keep',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
-        'lib/test/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(result.analysisWarnings, contains(contains('Conditional')));
@@ -894,21 +635,8 @@ void main() {
   test(
     'an invalid unselected branch aborts rather than claiming full coverage',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
-        'lib/stub.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
-        'bin/main.dart',
       );
       await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
     },
@@ -923,9 +651,8 @@ void main() {
         packageName: 'app',
         content: 'void previous() {}',
       );
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/a_stale_parsed_snapshot_is_retained_with_a_warning_not',
-        'lib/api.dart',
       );
       final result = await ResolvedReachability.build(
         files: [file],
@@ -962,9 +689,8 @@ void main() {
   });
 
   test('CLI warnings and removed mode options are explicit', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/cli_warnings_and_removed_mode_options_are_explicit',
-      'bin/main.dart',
     );
     expect(
       await runCli([
@@ -998,9 +724,8 @@ void main() {
   });
 
   test('same-file homonyms separate, including bodies of dead members', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/same_file_homonyms_separate_including_bodies_of_dead',
-      'bin/main.dart',
     );
     final result = await analyze();
     expect(
@@ -1014,17 +739,8 @@ void main() {
   test(
     'top-level homonyms and local shadows cannot rescue unrelated APIs',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
-        'lib/other.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -1038,9 +754,8 @@ void main() {
   );
 
   test('production and test roots do not merge same-name members', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/production_and_test_roots_do_not_merge_same_name_members',
-      'test/api_test.dart',
     );
     final result = await analyze();
     final testOnly = result.findings
@@ -1055,13 +770,8 @@ void main() {
   });
 
   test('generated references keep only their resolved targets alive', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/generated_references_keep_only_their_resolved_targets',
-      'bin/main.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/generated_references_keep_only_their_resolved_targets',
-      'lib/client.g.dart',
     );
     final result = await analyze();
     expect(unused(result), contains(contains("'B.save'")));
@@ -1071,13 +781,8 @@ void main() {
   test(
     'interface dispatch without annotations keeps implementations and bodies',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/interface_dispatch_without_annotations_keeps',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/interface_dispatch_without_annotations_keeps',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -1092,13 +797,8 @@ void main() {
   test(
     'mixin-provided implementations and implicit super constructors survive',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/mixin_provided_implementations_and_implicit_super',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/mixin_provided_implementations_and_implicit_super',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -1108,9 +808,8 @@ void main() {
   test(
     'field initialization and local closures retain their dependencies',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/field_initialization_and_local_closures_retain_their',
-        'lib/api.dart',
       );
       final result = await analyze();
       expect(unused(result), isNot(contains(contains("'initialize'"))));
@@ -1121,13 +820,8 @@ void main() {
   test(
     'explicit accessors, compound assignments and generic methods resolve',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/explicit_accessors_compound_assignments_and_generic',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/explicit_accessors_compound_assignments_and_generic',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -1140,9 +834,8 @@ void main() {
   );
 
   test('named constructors do not share reachability with their host', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/named_constructors_do_not_share_reachability_with_their',
-      'lib/api.dart',
     );
     final result = await analyze();
     expect(
@@ -1153,9 +846,8 @@ void main() {
   });
 
   test('unreachable reference cycles stay unreachable', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/unreachable_reference_cycles_stay_unreachable',
-      'lib/api.dart',
     );
     final result = await analyze();
     expect(
@@ -1167,9 +859,8 @@ void main() {
   test(
     'dynamic references preserve candidates and disclose approximation',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/dynamic_references_preserve_candidates_and_disclose',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -1183,13 +874,8 @@ void main() {
   test(
     'dynamic evidence groups sites but does not assert candidate dispatch',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/dynamic_evidence_groups_sites_but_does_not_assert',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/dynamic_evidence_groups_sites_but_does_not_assert',
-        'bin/main.dart',
       );
       final result = await analyze();
       final warning = result.analysisWarnings.single;
@@ -1206,34 +892,27 @@ void main() {
   );
 
   test('SDK JSON closed reads do not retain same-name index operators', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/sdk_json_closed_reads_do_not_retain_same_name_index',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/sdk_json_closed_reads_do_not_retain_same_name_index',
-      'bin/main.dart',
     );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
     expect(unused(result), contains(contains("'indexHelper'")));
   });
 
-  test('SDK JSON proof keeps real source and index argument references', () async {
-    workspace.copyFixture(
-      'runner/reachability/sdk_json_proof_keeps_real_source_and_index_argument',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/sdk_json_proof_keeps_real_source_and_index_argument',
-      'bin/main.dart',
-    );
-    final result = await analyze();
-    expect(result.analysisWarnings, isEmpty);
-    expect(unused(result), contains(contains("'indexHelper'")));
-    expect(unused(result), isNot(contains(contains("'source'"))));
-    expect(unused(result), isNot(contains(contains("'key'"))));
-  });
+  test(
+    'SDK JSON proof keeps real source and index argument references',
+    () async {
+      workspace.applyFixture(
+        'runner/reachability/sdk_json_proof_keeps_real_source_and_index_argument',
+      );
+      final result = await analyze();
+      expect(result.analysisWarnings, isEmpty);
+      expect(unused(result), contains(contains("'indexHelper'")));
+      expect(unused(result), isNot(contains(contains("'source'"))));
+      expect(unused(result), isNot(contains(contains("'key'"))));
+    },
+  );
 
   test('JSON provenance rejects escape and mutation on any alias', () async {
     const cases = [
@@ -1266,9 +945,8 @@ class Candidate { int operator [](Object key) => indexHelper(); }
 int indexHelper() => 1;
 dynamic run() { $body }
 ''');
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/json_provenance_rejects_escape_and_mutation_on_any_alias',
-        'bin/main.dart',
       );
       final result = await analyze();
       expect(
@@ -1312,9 +990,8 @@ void run() {
   print(root['a'] as int);
 }
 ''');
-        workspace.copyFixture(
+        workspace.applyFixture(
           'runner/reachability/json_provenance_verifies_declaration_and_the_exact_codec',
-          'bin/main.dart',
         );
         final result = await analyze();
         expect(
@@ -1343,13 +1020,8 @@ void run() {
   test(
     'initializer and host fallback share one diagnostic source site',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/initializer_and_host_fallback_share_one_diagnostic',
-        'lib/api.dart',
-      );
-      workspace.copyFixture(
-        'runner/reachability/initializer_and_host_fallback_share_one_diagnostic',
-        'bin/main.dart',
       );
       final result = await analyze();
       final warning = result.analysisWarnings.single;
@@ -1364,47 +1036,27 @@ void run() {
       'kareki-config.yaml',
       'keep_alive_annotations:\n  custom: [Keep]\n',
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/keep_alive_annotations_root_only_the_annotated',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/keep_alive_annotations_root_only_the_annotated',
-      'bin/main.dart',
     );
     final result = await analyze();
     expect(unused(result), contains(contains("'B.save'")));
     expect(unused(result), isNot(contains(contains("'A.save'"))));
   });
 
-  test('part and extension members are reachable through their own IDs', () async {
-    workspace.copyFixture(
-      'runner/reachability/part_and_extension_members_are_reachable_through_their',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/part_and_extension_members_are_reachable_through_their',
-      'lib/part.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/part_and_extension_members_are_reachable_through_their',
-      'bin/main.dart',
-    );
-    expect(unused(await analyze()), isEmpty);
-  });
+  test(
+    'part and extension members are reachable through their own IDs',
+    () async {
+      workspace.applyFixture(
+        'runner/reachability/part_and_extension_members_are_reachable_through_their',
+      );
+      expect(unused(await analyze()), isEmpty);
+    },
+  );
 
   test('conditional alternatives are protected across platforms', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/conditional_alternatives_are_protected_across_platforms',
-      'lib/api.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_alternatives_are_protected_across_platforms',
-      'lib/stub.dart',
-    );
-    workspace.copyFixture(
-      'runner/reachability/conditional_alternatives_are_protected_across_platforms',
-      'lib/browser.dart',
     );
     final result = await analyze();
     expect(unused(result), isEmpty);
@@ -1428,9 +1080,8 @@ void run() {
           'void save() {}\nvoid dead() {}\n',
         );
       }
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/package_filter_limits_findings_while_sibling_references',
-        'bin/main.dart',
       );
       configurePackages({
         'app': '.',
@@ -1452,9 +1103,8 @@ void run() {
   test(
     'resolution errors are explicit and cannot overwrite a baseline',
     () async {
-      workspace.copyFixture(
+      workspace.applyFixture(
         'runner/reachability/resolution_errors_are_explicit_and_cannot_overwrite_a',
-        'lib/broken.dart',
       );
       expect(analyze, throwsA(isA<ResolvedAnalysisException>()));
       workspace.write('baseline.json', 'preserve this content');
@@ -1496,9 +1146,8 @@ void run() {
   });
 
   test('default resolution, suppression and stable baseline IDs', () async {
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/default_resolution_suppression_and_stable_baseline_ids',
-      'lib/unique.dart',
     );
     workspace.write('kareki-config.yaml', '');
     final result = await analyze();
@@ -1521,9 +1170,9 @@ void run() {
       ], workingDirectory: workspace.path),
       0,
     );
-    workspace.copyFixture(
+    workspace.applyFixture(
       'runner/reachability/default_resolution_suppression_and_stable_baseline_ids',
-      'lib/api.dart',
+      variant: 'step_02',
     );
     expect(unused(await analyze()), isNot(contains(contains("'B.save'"))));
     workspace.write('kareki-config.yaml', 'analysis_mode: invalid\n');
