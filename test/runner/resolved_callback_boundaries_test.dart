@@ -68,7 +68,10 @@ void main() {
       'lib/api.dart',
       '$_api\nvoid register(Controls c, Sequence s) { $body }',
     );
-    workspace.write('bin/main.dart', 'void main() {}');
+    workspace.copyFixture(
+      'runner/resolved_callback_boundaries/analyze',
+      'bin/main.dart',
+    );
     return KarekiRunner().analyze(
       RunRequest(
         rootPath: workspace.path,

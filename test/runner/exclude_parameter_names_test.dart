@@ -16,25 +16,14 @@ version: 1
 exclude:
   parameter_names: [context]
 ''');
-    workspace.write('lib/api.dart', '''
-void render(Object context, Object contextValue, Object other) {
-  print(other);
-}
-
-void configure({Object? context, Object? contextValue, Object? neverPassed}) {
-  print(context);
-  print(contextValue);
-  print(neverPassed);
-}
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-
-void main() {
-  render(Object(), Object(), Object());
-  configure();
-}
-''');
+    workspace.copyFixture(
+      'runner/exclude_parameter_names/setup',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/exclude_parameter_names/setup',
+      'bin/main.dart',
+    );
   });
 
   tearDown(() => workspace.dispose());

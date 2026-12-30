@@ -1,0 +1,1 @@
+import 'package:dependency/api.dart'; void run() => platform();

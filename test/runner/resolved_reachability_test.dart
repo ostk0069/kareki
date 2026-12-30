@@ -50,100 +50,69 @@ void main() {
     workspace = TestWorkspace.create('kareki_resolved_runner_');
     workspace.writePubspec(name: 'app');
     configurePackages();
-    workspace.write(
-      'bin/main.dart',
-      "import 'package:app/api.dart';\nvoid main() => A().save();\n",
-    );
-    workspace.write('lib/api.dart', '''
-class A { void save() {} }
-class B { void save() => deadHelper(); }
-void deadHelper() {}
-''');
+    workspace.copyFixture('runner/reachability/setup', 'bin/main.dart');
+    workspace.copyFixture('runner/reachability/setup', 'lib/api.dart');
   });
   tearDown(() => workspace.dispose());
 
   test('dynamic types do not retain same-named constructors', () async {
-    workspace.write('lib/api.dart', '''
-class Model { Model.dynamic(); }
-void parse(Map<String, dynamic> values) => print(values);
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { parse({'key': 1}); print(dynamic); }
-''');
+    workspace.copyFixture(
+      'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
+      'bin/main.dart',
+    );
     final result = await analyze();
     expect(result.analysisWarnings, isEmpty);
     expect(unused(result), contains(contains("'Model.dynamic'")));
-    workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { parse({'key': Model.dynamic()}); }
-''');
+    workspace.copyFixture(
+      'runner/reachability/dynamic_types_do_not_retain_same_named_constructors',
+      'bin/main.dart',
+      variant: 'edit_2',
+    );
     final used = await analyze();
     expect(used.analysisWarnings, isEmpty);
     expect(unused(used), isEmpty);
   });
 
-  test(
-    'deferred loaders preserve exact references and argument usage',
-    () async {
-      workspace.write('lib/api.dart', '''
-void used({String? token}) => print(token);
-void unused() {}
-void loadLibrary() {}
-''');
-      workspace.write('lib/other.dart', '''
-void used({String? token}) => print(token);
-void unused() {}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart' deferred as first;
-import 'package:app/other.dart' deferred as second;
-Future<void> main() async {
-  await first.loadLibrary();
-  final load = second.loadLibrary;
-  await load();
-  first.used(token: 'provided');
-  second.used();
-}
-''');
-      final result = await KarekiRunner().analyze(request(rules: RuleId.all));
-      expect(result.analysisWarnings, isEmpty);
-      expect(unused(result).where((m) => m.contains("'used'")), isEmpty);
-      expect(unused(result).where((m) => m.contains("'unused'")), hasLength(2));
-      expect(unused(result), contains(contains("'loadLibrary'")));
-      final optional = result.findings.where(
-        (f) => f.ruleId == RuleId.unusedParameterOptional,
-      );
-      expect(optional, hasLength(1));
-      expect(optional.single.filePath, endsWith('/lib/other.dart'));
-    },
-  );
+  test('deferred loaders preserve exact references and argument usage', () async {
+    workspace.copyFixture(
+      'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/deferred_loaders_preserve_exact_references_and_argument',
+      'bin/main.dart',
+    );
+    final result = await KarekiRunner().analyze(request(rules: RuleId.all));
+    expect(result.analysisWarnings, isEmpty);
+    expect(unused(result).where((m) => m.contains("'used'")), isEmpty);
+    expect(unused(result).where((m) => m.contains("'unused'")), hasLength(2));
+    expect(unused(result), contains(contains("'loadLibrary'")));
+    final optional = result.findings.where(
+      (f) => f.ruleId == RuleId.unusedParameterOptional,
+    );
+    expect(optional, hasLength(1));
+    expect(optional.single.filePath, endsWith('/lib/other.dart'));
+  });
 
   test(
     'null assertions retain exact fields and getters without homonym edges',
     () async {
-      workspace.write('lib/api.dart', '''
-int helper() => 1;
-class Used {
-  final int? entity = 1;
-  int? get value => helper();
-  int? operator [](int index) => helper();
-}
-class Unrelated { final int? entity = 1; int? get value => 2; }
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  final used = Used();
-  print(used.entity!);
-  print(Used().value!);
-  print(used[0]!);
-  int? entity = 1;
-  print(entity!);
-  Used? maybe = DateTime.now().isUtc ? used : null;
-  print(maybe?.value!);
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/null_assertions_retain_exact_fields_and_getters_without',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/null_assertions_retain_exact_fields_and_getters_without',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         unused(result),
@@ -160,18 +129,18 @@ void main() {
   test(
     'test null assertions and function calls cannot create test-only homonyms',
     () async {
-      workspace.write('lib/api.dart', '''
-class Unrelated { final int? entity = 1; void call() {} }
-''');
-      workspace.write('bin/main.dart', 'void main() {}');
-      workspace.write('test/api_test.dart', '''
-void main() {
-  int? entity = 1;
-  print(entity!);
-  void Function()? callback = DateTime.now().isUtc ? () {} : null;
-  callback?.call();
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
+        'bin/main.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/test_null_assertions_and_function_calls_cannot_create',
+        'test/api_test.dart',
+      );
       final result = await analyze();
       expect(result.findings, hasLength(3));
       expect(
@@ -185,29 +154,14 @@ void main() {
   test(
     'typed function call syntax retains receivers and arguments only',
     () async {
-      workspace.write('lib/api.dart', '''
-void target(Object value) { print(value); }
-void Function(Object) makeCallback() => target;
-Object payload() => 1;
-T identity<T>(T value) => value;
-class Unrelated { void call() {} }
-class Callable { void call() => helper(); }
-void helper() {}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  final callback = makeCallback();
-  callback.call(payload());
-  (callback).call(payload());
-  callback..call(payload());
-  final tearOff = callback.call;
-  tearOff(payload());
-  final generic = identity;
-  print(generic.call<int>(1));
-  Callable().call();
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/typed_function_call_syntax_retains_receivers_and',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/typed_function_call_syntax_retains_receivers_and',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         unused(result),
@@ -227,11 +181,14 @@ void main() {
     );
     workspace.write('example/pubspec.yaml', 'name: sample\n');
     configurePackages({'app': '.', 'sample': 'example'});
-    workspace.write('example/lib/main.dart', '''
-void main() { App().run(); }
-class App { App(); void run() {} }
-''');
-    workspace.write('example/lib/dead.dart', 'void unusedExample() {}');
+    workspace.copyFixture(
+      'runner/reachability/nested_example_sources_have_one_record_set_owned_by_the',
+      'example/lib/main.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/nested_example_sources_have_one_record_set_owned_by_the',
+      'example/lib/dead.dart',
+    );
     final result = await analyze();
     final exampleFindings = result.findings.where(
       (f) => f.filePath.contains('/example/'),
@@ -286,11 +243,14 @@ class App { App(); void run() {} }
   test(
     'an example without a workspace package stays owned by its parent',
     () async {
-      workspace.write('example/lib/main.dart', '''
-void main() { Example().run(); }
-class Example { void run() {} }
-''');
-      workspace.write('example/lib/dead.dart', 'void unusedExample() {}');
+      workspace.copyFixture(
+        'runner/reachability/an_example_without_a_workspace_package_stays_owned_by',
+        'example/lib/main.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/an_example_without_a_workspace_package_stays_owned_by',
+        'example/lib/dead.dart',
+      );
       final result = await analyze();
       final exampleFindings = result.findings.where(
         (f) => f.filePath.contains('/example/'),
@@ -305,29 +265,18 @@ class Example { void run() {} }
   test(
     'record fields do not retain unrelated same-named declarations',
     () async {
-      workspace.write('bin/main.dart', 'void main() {}\n');
-      workspace.write('lib/api.dart', r'''
-class Unused {
-  final int flag = 1;
-  final int $1 = 2;
-  void action() {}
-}
-''');
-      workspace.write('test/api_test.dart', r'''
-void main() {
-  final row = (1, flag: 2, action: (Object value) => print(value));
-  print(row.flag);
-  print(row.$1);
-  print((row).flag);
-  print((row).$1);
-  row.action(row.flag);
-  (row).action(row.$1);
-  row..action(row.flag);
-  (int, {int flag})? nullable = DateTime.now().isUtc ? null : (1, flag: 2);
-  print(nullable?.flag);
-  print(nullable?.$1);
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
+        'bin/main.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/record_fields_do_not_retain_unrelated_same_named',
+        'test/api_test.dart',
+      );
       final result = await analyze();
       // The existing reporting policy excludes dollar-prefixed names; the $1
       // access is still checked for spurious fallback via analysisWarnings.
@@ -351,26 +300,14 @@ void main() {
   test(
     'record receivers, callable arguments and extension members stay live',
     () async {
-      workspace.write('lib/api.dart', '''
-Object payload() => 1;
-({int flag, void Function(Object) action}) makeRow() => (flag: 1, action: consume);
-void consume(Object value) { print(value); }
-extension RecordTools on ({int flag, void Function(Object) action}) {
-  int get doubled => flag * 2;
-  void show() { print(doubled); }
-}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  final row = makeRow();
-  row.action(payload());
-  makeRow().action(payload());
-  print(row.doubled);
-  row.show();
-  print(row.toString());
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/record_receivers_callable_arguments_and_extension',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/record_receivers_callable_arguments_and_extension',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(result.findings, isEmpty);
       expect(result.analysisWarnings, isEmpty);
@@ -384,19 +321,22 @@ void main() {
         'analysis_options.yaml',
         "analyzer:\n  exclude: ['**/*.g.dart']\n",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
         'lib/api.dart',
-        "part 'api.g.dart';\nclass A { void save() {} }\nclass B { void save() {} }\n",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
         'lib/api.g.dart',
-        "part of 'api.dart';\nvoid generatedPart() => B().save();\n",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
         'lib/client.g.dart',
-        "import 'api.dart';\nvoid generatedLibrary() => A().save();\n",
       );
-      workspace.write('bin/main.dart', 'void main() {}\n');
+      workspace.copyFixture(
+        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(unused(result), isEmpty);
       expect(result.analysisWarnings, isEmpty);
@@ -409,9 +349,10 @@ void main() {
         ], workingDirectory: workspace.path),
         0,
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/analyzer_excluded_generated_libraries_and_parts_still',
         'lib/client.g.dart',
-        'void generatedLibrary() => missing();\n',
+        variant: 'edit_2',
       );
       workspace.write('baseline.json', 'keep existing baseline');
       expect(
@@ -431,54 +372,57 @@ void main() {
     },
   );
 
-  test(
-    'excluded sources select their nested package config and options',
-    () async {
-      workspace.write(
-        'analysis_options.yaml',
-        "analyzer:\n  exclude: ['**/*.g.dart']\n",
-      );
-      workspace.write(
-        'pubspec.yaml',
-        "name: app\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\nworkspace: [packages/child]\n",
-      );
-      workspace.write(
-        'packages/child/pubspec.yaml',
-        "name: child\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\n",
-      );
-      workspace.write(
-        'packages/child/analysis_options.yaml',
-        "analyzer:\n  exclude: ['**/*.g.dart']\n",
-      );
-      workspace.write(
-        'packages/child/.dart_tool/package_config.json',
-        jsonEncode({
-          'configVersion': 2,
-          'packages': [
-            {
-              'name': 'child',
-              'rootUri': '../',
-              'packageUri': 'lib/',
-              'languageVersion': '3.10',
-            },
-          ],
-        }),
-      );
-      workspace.write('packages/child/lib/api.dart', 'void nestedOnly() {}\n');
-      workspace.write(
-        'packages/child/lib/client.g.dart',
-        "import 'package:child/api.dart';\nvoid generated() => nestedOnly();\n",
-      );
-      final result = await analyze();
-      expect(unused(result), isNot(contains(contains("'nestedOnly'"))));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('excluded sources select their nested package config and options', () async {
+    workspace.write(
+      'analysis_options.yaml',
+      "analyzer:\n  exclude: ['**/*.g.dart']\n",
+    );
+    workspace.write(
+      'pubspec.yaml',
+      "name: app\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\nworkspace: [packages/child]\n",
+    );
+    workspace.write(
+      'packages/child/pubspec.yaml',
+      "name: child\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\n",
+    );
+    workspace.write(
+      'packages/child/analysis_options.yaml',
+      "analyzer:\n  exclude: ['**/*.g.dart']\n",
+    );
+    workspace.write(
+      'packages/child/.dart_tool/package_config.json',
+      jsonEncode({
+        'configVersion': 2,
+        'packages': [
+          {
+            'name': 'child',
+            'rootUri': '../',
+            'packageUri': 'lib/',
+            'languageVersion': '3.10',
+          },
+        ],
+      }),
+    );
+    workspace.copyFixture(
+      'runner/reachability/excluded_sources_select_their_nested_package_config_and',
+      'packages/child/lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/excluded_sources_select_their_nested_package_config_and',
+      'packages/child/lib/client.g.dart',
+    );
+    final result = await analyze();
+    expect(unused(result), isNot(contains(contains("'nestedOnly'"))));
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   test('analyzer context failures become incomplete-analysis errors', () async {
     final outside = TestWorkspace.create('kareki_outside_context_');
     try {
-      outside.write('outside.dart', 'void outside() {}');
+      outside.copyFixture(
+        'runner/reachability/analyzer_context_failures_become_incomplete_analysis/outside',
+        'outside.dart',
+      );
       final path = p.join(outside.path, 'outside.dart');
       final file = DeclarationCollector().collect(
         path: path,
@@ -512,18 +456,13 @@ void main() {
   test(
     'dot shorthand constructors and extension types retain called bodies',
     () async {
-      workspace.write('lib/api.dart', '''
-class A { A.named() { namedHelper(); } A() { unnamedHelper(); } }
-A named() => .named();
-A unnamed() => .new();
-void namedHelper() {}
-void unnamedHelper() {}
-extension type UserId(int value) { String format() => formatHelper(value); }
-String formatHelper(int value) => value.toString();
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/dot_shorthand_constructors_and_extension_types_retain',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/dot_shorthand_constructors_and_extension_types_retain',
         'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { named(); unnamed(); UserId(1).format(); }\n",
       );
       expect(unused(await analyze()), isEmpty);
     },
@@ -536,12 +475,13 @@ String formatHelper(int value) => value.toString();
         workspace.path,
         languageVersion: testLanguageVersion,
       );
-      workspace.write('lib/api.dart', '''
-class A.named(final int value) { int read() => value; }
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/primary_declaring_fields_and_their_accessors_share_exact',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/primary_declaring_fields_and_their_accessors_share_exact',
         'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { print(A.named(1).read()); }\n",
       );
       if (!supportsPrimaryConstructors) {
         await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
@@ -556,21 +496,13 @@ class A.named(final int value) { int read() => value; }
   test(
     'constructors, inherited setters and field formals retain dependencies',
     () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract { set value(int value); }
-class Base { Base.named() { initialize(); } }
-class A extends Base implements Contract {
-  A(this.field) : super.named();
-  A.redirect() : this(1);
-  final int field;
-  set value(int value) { setterHelper(); }
-}
-void initialize() {}
-void setterHelper() {}
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/constructors_inherited_setters_and_field_formals_retain',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/constructors_inherited_setters_and_field_formals_retain',
         'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { Contract a = A.redirect(); a.value = 2; }\n",
       );
       expect(unused(await analyze()), isEmpty);
     },
@@ -579,115 +511,95 @@ void setterHelper() {}
   test(
     'operator reads and writes, object patterns and enum constructors resolve',
     () async {
-      workspace.write('lib/api.dart', '''
-class A {
-  A operator +(Object other) { plusHelper(); return this; }
-  A operator -() { minusHelper(); return this; }
-  int operator [](int index) => readHelper();
-  void operator []=(int index, int value) { writeHelper(); }
-  int get value => patternHelper();
-  set value(int value) { setterHelper(); }
-}
-void plusHelper() {}
-void minusHelper() {}
-int readHelper() => 1;
-void writeHelper() {}
-int patternHelper() => 1;
-void setterHelper() {}
-enum Choice { first.named(); const Choice.named(); }
-/// Documentation alone must not keep [dead] alive.
-void documented() {}
-void dead() {}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  var a = A();
-  a + a; -a; a += a; a++; ++a;
-  a[0]; a[0] = 1; a[0] += 1;
-  ++a.value; (a).value = 2;
-  if (a case A(value: final value)) { print(value); }
-  print(Choice.first); documented();
-}
-''');
+      workspace.copyFixture(
+        'runner/reachability/operator_reads_and_writes_object_patterns_and_enum',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/operator_reads_and_writes_object_patterns_and_enum',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(unused(result).toList(), [contains("'dead'")]);
     },
   );
 
   test('conditional package exports preserve every platform', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/conditional_package_exports_preserve_every_platform',
       'lib/api.dart',
-      "export 'package:app/stub.dart' if (dart.library.html) 'package:app/browser.dart';\n",
     );
-    workspace.write('lib/stub.dart', 'void platform() {}\n');
-    workspace.write('lib/browser.dart', 'void platform() {}\n');
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/conditional_package_exports_preserve_every_platform',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_package_exports_preserve_every_platform',
+      'lib/browser.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_package_exports_preserve_every_platform',
       'bin/main.dart',
-      "import 'package:app/api.dart';\nvoid main() => platform();\n",
     );
     final result = await analyze();
     expect(unused(result), isEmpty);
     expect(result.analysisWarnings, isEmpty);
   });
 
-  test(
-    'conditional facades retain every branch body, not unused siblings',
-    () async {
-      workspace.write(
-        'lib/api.dart',
-        "export 'stub.dart' if (custom.target == 'browser') 'browser.dart';",
-      );
-      // Same public namespace; body-only dependencies can differ by branch.
-      workspace.write(
-        'lib/stub.dart',
-        "import 'helpers.dart'; void platform() => _stubHelper(); void _stubHelper() => stubUsed(); void extra() {}",
-      );
-      workspace.write(
-        'lib/browser.dart',
-        "import 'helpers.dart'; void platform() => _browserHelper(); void _browserHelper() => browserUsed(); void extra() {}",
-      );
-      workspace.write(
-        'lib/helpers.dart',
-        'void stubUsed() {} void browserUsed() {} void unrelated() {}',
-      );
-      workspace.write(
-        'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
-      );
-      final result = await analyze();
-      expect(result.analysisWarnings, isEmpty);
-      expect(unused(result).where((m) => m.contains("'extra'")), hasLength(2));
-      expect(
-        unused(result).where((m) => m.contains("'unrelated'")),
-        hasLength(1),
-      );
-      expect(unused(result).any((m) => m.contains('Used')), isFalse);
-    },
-  );
+  test('conditional facades retain every branch body, not unused siblings', () async {
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      'lib/api.dart',
+    );
+    // Same public namespace; body-only dependencies can differ by branch.
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      'lib/browser.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      'lib/helpers.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_retain_every_branch_body_not_unused',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(result.analysisWarnings, isEmpty);
+    expect(unused(result).where((m) => m.contains("'extra'")), hasLength(2));
+    expect(
+      unused(result).where((m) => m.contains("'unrelated'")),
+      hasLength(1),
+    );
+    expect(unused(result).any((m) => m.contains('Used')), isFalse);
+  });
 
   test(
     'conditional getters retain alternate bodies with identical core types',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
         'lib/api.dart',
-        "export 'stub.dart' if (dart.library.io) 'other.dart';",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
         'lib/stub.dart',
-        "import 'helpers.dart'; bool get enabled => stubUsed();",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
         'lib/other.dart',
-        "import 'helpers.dart'; bool get enabled => otherUsed();",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
         'lib/helpers.dart',
-        'bool stubUsed() => true; bool otherUsed() => false;',
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/conditional_getters_retain_alternate_bodies_with',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() { print(enabled); }",
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -698,39 +610,54 @@ void main() {
   test(
     'unreachable compatible facades are not unconditional production roots',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
         'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
       );
-      workspace.write('lib/stub.dart', 'void unusedFacade() {}');
-      workspace.write('lib/other.dart', 'void unusedFacade() {}');
-      workspace.write('bin/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
+        'lib/stub.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
+        'lib/other.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/unreachable_compatible_facades_are_not_unconditional',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(unused(result), hasLength(2));
       expect(result.analysisWarnings, isEmpty);
     },
   );
 
-  test(
-    'conditional facade homonyms outside a directive are not joined',
-    () async {
-      workspace.write(
-        'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
-      );
-      workspace.write('lib/stub.dart', 'void platform() {}');
-      workspace.write('lib/other.dart', 'void platform() {}');
-      workspace.write('lib/unrelated.dart', 'void platform() {}');
-      workspace.write(
-        'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
-      );
-      final result = await analyze();
-      expect(unused(result), hasLength(1));
-      expect(result.findings.single.filePath, endsWith('unrelated.dart'));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('conditional facade homonyms outside a directive are not joined', () async {
+    workspace.copyFixture(
+      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      'lib/unrelated.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facade_homonyms_outside_a_directive_are_not',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(unused(result), hasLength(1));
+    expect(result.findings.single.filePath, endsWith('unrelated.dart'));
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   for (final alternate in <String>[
     'int platform() => 1;',
@@ -748,119 +675,136 @@ void main() {
     "part 'piece.dart'; void platform() {}",
     "import 'shared.dart' if (custom.nested) 'shared.dart'; void platform() {}",
   ]) {
-    test(
-      'unsupported conditional namespace retains warning: $alternate',
-      () async {
-        workspace.write(
-          'lib/api.dart',
-          "export 'stub.dart' if (custom.flavor) 'other.dart';",
-        );
-        workspace.write('lib/stub.dart', 'void platform() {}');
-        workspace.write('lib/other.dart', alternate);
-        workspace.write('lib/shared.dart', 'void helper() {}');
-        workspace.write('lib/piece.dart', "part of 'other.dart';");
-        workspace.write(
-          'bin/main.dart',
-          "import 'package:app/api.dart'; void main() => platform();",
-        );
-        final result = await analyze();
-        final warning = result.analysisWarnings.firstWhere(
-          (w) => w.contains('Conditional'),
-        );
-        expect(warning, contains('lib/api.dart:1:1'));
-        expect(warning, contains('custom.flavor == true'));
-        expect(warning, contains('default -> stub.dart'));
-        expect(warning, contains('Workspace targets:'));
-        expect(unused(result).any((m) => m.contains("'platform'")), isFalse);
-      },
-    );
+    test('unsupported conditional namespace retains warning: $alternate', () async {
+      workspace.copyFixture(
+        'runner/reachability/unsupported_conditional_namespace_retains_warning',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/unsupported_conditional_namespace_retains_warning',
+        'lib/stub.dart',
+      );
+      workspace.write('lib/other.dart', alternate);
+      workspace.copyFixture(
+        'runner/reachability/unsupported_conditional_namespace_retains_warning',
+        'lib/shared.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/unsupported_conditional_namespace_retains_warning',
+        'lib/piece.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/unsupported_conditional_namespace_retains_warning',
+        'bin/main.dart',
+      );
+      final result = await analyze();
+      final warning = result.analysisWarnings.firstWhere(
+        (w) => w.contains('Conditional'),
+      );
+      expect(warning, contains('lib/api.dart:1:1'));
+      expect(warning, contains('custom.flavor == true'));
+      expect(warning, contains('default -> stub.dart'));
+      expect(warning, contains('Workspace targets:'));
+      expect(unused(result).any((m) => m.contains("'platform'")), isFalse);
+    });
   }
 
-  test(
-    'conditional facades compare external return types by declaration identity',
-    () async {
-      configurePackages({'app': '.', 'dependency': '.dependency'});
-      workspace.write(
-        '.dependency/lib/shared.dart',
-        'class Adapter { void send() {} }',
-      );
-      workspace.write(
-        '.dependency/lib/different.dart',
-        'class Adapter { void send() {} }',
-      );
-      workspace.write(
-        'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
-      );
-      workspace.write(
-        'lib/stub.dart',
-        "import 'package:dependency/shared.dart'; Adapter create() => Adapter();",
-      );
-      workspace.write(
-        'lib/other.dart',
-        "import 'package:dependency/shared.dart'; Adapter create() => Adapter();",
-      );
-      workspace.write(
-        'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => create().send();",
-      );
-      final compatible = await analyze();
-      expect(unused(compatible), isEmpty);
-      expect(compatible.analysisWarnings, isEmpty);
-      // The display name stays 'Adapter', but the defining library changes.
-      workspace.write(
-        'lib/other.dart',
-        "import 'package:dependency/different.dart'; Adapter create() => Adapter();",
-      );
-      final incompatible = await analyze();
-      expect(unused(incompatible), isEmpty);
-      expect(incompatible.analysisWarnings, contains(contains('Conditional')));
-      workspace.write(
-        'lib/other.dart',
-        "import 'package:dependency/shared.dart'; Adapter? create() => null;",
-      );
-      expect(
-        (await analyze()).analysisWarnings,
-        contains(contains('Conditional')),
-      );
-    },
-  );
+  test('conditional facades compare external return types by declaration identity', () async {
+    configurePackages({'app': '.', 'dependency': '.dependency'});
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      '.dependency/lib/shared.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      '.dependency/lib/different.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'bin/main.dart',
+    );
+    final compatible = await analyze();
+    expect(unused(compatible), isEmpty);
+    expect(compatible.analysisWarnings, isEmpty);
+    // The display name stays 'Adapter', but the defining library changes.
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'lib/other.dart',
+      variant: 'edit_2',
+    );
+    final incompatible = await analyze();
+    expect(unused(incompatible), isEmpty);
+    expect(incompatible.analysisWarnings, contains(contains('Conditional')));
+    workspace.copyFixture(
+      'runner/reachability/conditional_facades_compare_external_return_types_by',
+      'lib/other.dart',
+      variant: 'edit_3',
+    );
+    expect(
+      (await analyze()).analysisWarnings,
+      contains(contains('Conditional')),
+    );
+  });
 
-  test(
-    'shared targets keep protection when any directive is unsupported',
-    () async {
-      workspace.write(
-        'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
-      );
-      workspace.write(
-        'lib/unsupported.dart',
-        "export 'stub.dart' if (custom.flavor) 'missing.dart';",
-      );
-      workspace.write('lib/stub.dart', 'void platform() {}');
-      workspace.write('lib/other.dart', 'void platform() {}');
-      workspace.write('bin/main.dart', 'void main() {}');
-      final result = await analyze();
-      expect(unused(result), isEmpty);
-      final warning = result.analysisWarnings.single;
-      expect(warning, contains('Conditional'));
-      expect(warning, contains('lib/unsupported.dart'));
-      expect(warning, isNot(contains('lib/api.dart:')));
-    },
-  );
+  test('shared targets keep protection when any directive is unsupported', () async {
+    workspace.copyFixture(
+      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      'lib/unsupported.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/shared_targets_keep_protection_when_any_directive_is',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(unused(result), isEmpty);
+    final warning = result.analysisWarnings.single;
+    expect(warning, contains('Conditional'));
+    expect(warning, contains('lib/unsupported.dart'));
+    expect(warning, isNot(contains('lib/api.dart:')));
+  });
 
   test(
     'prefixes and combinators retain all alternative bodies without matching unrelated imports',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
         'lib/api.dart',
-        "import 'stub.dart' if (custom.flavor) 'other.dart' as selected show platform; void run() => selected.platform();",
       );
-      workspace.write('lib/stub.dart', 'void platform() {} void hidden() {}');
-      workspace.write('lib/other.dart', 'void platform() {} void hidden() {}');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
+        'lib/stub.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
+        'lib/other.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/prefixes_and_combinators_retain_all_alternative_bodies',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => run();",
       );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
@@ -872,16 +816,16 @@ void main() {
   test(
     'all conditional branches are joined including duplicate conditions and third alternatives',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/all_conditional_branches_are_joined_including_duplicate',
         'lib/api.dart',
-        "export 'one.dart' if (custom.flavor == 'yes') 'two.dart' if (custom.flavor == 'yes') 'three.dart';",
       );
       for (final name in ['one', 'two', 'three']) {
         workspace.write('lib/$name.dart', 'void platform() {}');
       }
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/all_conditional_branches_are_joined_including_duplicate',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -889,42 +833,54 @@ void main() {
     },
   );
 
-  test(
-    'test-only references keep conditional alternatives test-only',
-    () async {
-      workspace.write(
-        'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
-      );
-      workspace.write('lib/stub.dart', 'void platform() {}');
-      workspace.write('lib/other.dart', 'void platform() {}');
-      workspace.write('bin/main.dart', 'void main() {}');
-      workspace.write(
-        'test/usage_test.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
-      );
-      final result = await analyze();
-      expect(result.analysisWarnings, isEmpty);
-      expect(
-        result.findings.where((f) => f.ruleId == RuleId.testOnlyUsed),
-        hasLength(2),
-      );
-      expect(unused(result), isEmpty);
-    },
-  );
+  test('test-only references keep conditional alternatives test-only', () async {
+    workspace.copyFixture(
+      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
+      'bin/main.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/test_only_references_keep_conditional_alternatives_test',
+      'test/usage_test.dart',
+    );
+    final result = await analyze();
+    expect(result.analysisWarnings, isEmpty);
+    expect(
+      result.findings.where((f) => f.ruleId == RuleId.testOnlyUsed),
+      hasLength(2),
+    );
+    expect(unused(result), isEmpty);
+  });
 
   test(
     'mixed test and production conditional targets keep production protection',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
         'lib/api.dart',
-        "export 'test/stub.dart' if (custom.flavor) 'other.dart';",
       );
-      workspace.write('lib/test/stub.dart', 'void platform() {}');
-      workspace.write('lib/other.dart', 'void platform() {}');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
+        'lib/test/stub.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
+        'lib/other.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/mixed_test_and_production_conditional_targets_keep',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
       );
       final result = await analyze();
       expect(result.analysisWarnings, contains(contains('Conditional')));
@@ -938,15 +894,21 @@ void main() {
   test(
     'an invalid unselected branch aborts rather than claiming full coverage',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
         'lib/api.dart',
-        "export 'stub.dart' if (custom.flavor) 'other.dart';",
       );
-      workspace.write('lib/stub.dart', 'void platform() {}');
-      workspace.write('lib/other.dart', 'void platform() => missing();');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
+        'lib/stub.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
+        'lib/other.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/an_invalid_unselected_branch_aborts_rather_than_claiming',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => platform();",
       );
       await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
     },
@@ -961,7 +923,10 @@ void main() {
         packageName: 'app',
         content: 'void previous() {}',
       );
-      workspace.write('lib/api.dart', 'void replacement() {}');
+      workspace.copyFixture(
+        'runner/reachability/a_stale_parsed_snapshot_is_retained_with_a_warning_not',
+        'lib/api.dart',
+      );
       final result = await ResolvedReachability.build(
         files: [file],
         generatedPaths: {},
@@ -997,9 +962,9 @@ void main() {
   });
 
   test('CLI warnings and removed mode options are explicit', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/cli_warnings_and_removed_mode_options_are_explicit',
       'bin/main.dart',
-      "import 'package:app/api.dart';\nvoid main() { dynamic a = A(); a.save(); }\n",
     );
     expect(
       await runCli([
@@ -1032,33 +997,35 @@ void main() {
     );
   });
 
-  test(
-    'same-file homonyms separate, including bodies of dead members',
-    () async {
-      workspace.write(
-        'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { A().save(); B(); }\n",
-      );
-      final result = await analyze();
-      expect(
-        unused(result),
-        containsAll([contains("'B.save'"), contains("'deadHelper'")]),
-      );
-      expect(unused(result), isNot(contains(contains("'A.save'"))));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('same-file homonyms separate, including bodies of dead members', () async {
+    workspace.copyFixture(
+      'runner/reachability/same_file_homonyms_separate_including_bodies_of_dead',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(
+      unused(result),
+      containsAll([contains("'B.save'"), contains("'deadHelper'")]),
+    );
+    expect(unused(result), isNot(contains(contains("'A.save'"))));
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   test(
     'top-level homonyms and local shadows cannot rescue unrelated APIs',
     () async {
-      workspace.write('lib/api.dart', 'void save() {}\n');
-      workspace.write('lib/other.dart', 'void save() {}\n');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart' as used;
-void main() { used.save(); local(); }
-void local() { void save() {} save(); }
-''');
+      workspace.copyFixture(
+        'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
+        'lib/other.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/top_level_homonyms_and_local_shadows_cannot_rescue',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         result.findings
@@ -1071,9 +1038,9 @@ void local() { void save() {} save(); }
   );
 
   test('production and test roots do not merge same-name members', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/production_and_test_roots_do_not_merge_same_name_members',
       'test/api_test.dart',
-      "import 'package:app/api.dart';\nvoid main() => B().save();\n",
     );
     final result = await analyze();
     final testOnly = result.findings
@@ -1088,10 +1055,13 @@ void local() { void save() {} save(); }
   });
 
   test('generated references keep only their resolved targets alive', () async {
-    workspace.write('bin/main.dart', 'void main() {}\n');
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/generated_references_keep_only_their_resolved_targets',
+      'bin/main.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/generated_references_keep_only_their_resolved_targets',
       'lib/client.g.dart',
-      "import 'api.dart';\nvoid generated() => A().save();\n",
     );
     final result = await analyze();
     expect(unused(result), contains(contains("'B.save'")));
@@ -1101,17 +1071,14 @@ void local() { void save() {} save(); }
   test(
     'interface dispatch without annotations keeps implementations and bodies',
     () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract { void save(); }
-class A implements Contract { void save() => usedHelper(); }
-class B { void save() => deadHelper(); }
-void usedHelper() {}
-void deadHelper() {}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { Contract object = A(); object.save(); B(); }
-''');
+      workspace.copyFixture(
+        'runner/reachability/interface_dispatch_without_annotations_keeps',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/interface_dispatch_without_annotations_keeps',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         unused(result),
@@ -1122,366 +1089,16 @@ void main() { Contract object = A(); object.save(); B(); }
     },
   );
 
-  test('concrete getter reads retain only their abstract contracts', () async {
-    workspace.write(
-      'pubspec.yaml',
-      "name: app\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\nworkspace: [packages/core]\n",
-    );
-    workspace.write(
-      'packages/core/pubspec.yaml',
-      "name: core\nresolution: workspace\nenvironment:\n  sdk: '>=3.10.0 <4.0.0'\n",
-    );
-    configurePackages({'app': '.', 'core': 'packages/core'});
-    workspace.write('packages/core/lib/contract.dart', '''
-abstract class Contract {
-  String get used;
-  String get unused;
-}
-abstract class UnrelatedContract { String get used; }
-''');
-    workspace.write('lib/api.dart', '''
-import 'package:core/contract.dart';
-class Adapter implements Contract {
-  @override String get used => 'used';
-  @override String get unused => 'unused';
-}
-class Unrelated implements UnrelatedContract {
-  @override String get used => 'unrelated';
-}
-void deadReader() => print(Adapter().unused);
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { print(Adapter().used); Unrelated(); }
-''');
-    final result = await analyze();
-    expect(
-      unused(result),
-      containsAll([
-        contains("'Contract.unused'"),
-        contains("'UnrelatedContract.used'"),
-        contains("'deadReader'"),
-      ]),
-    );
-    expect(unused(result), isNot(contains(contains("'Contract.used'"))));
-    expect(result.analysisWarnings, isEmpty);
-
-    final filtered = await KarekiRunner().analyze(request(packages: {'core'}));
-    expect(
-      unused(filtered),
-      unorderedEquals([
-        "Unused public getter 'Contract.unused'.",
-        "Unused public getter 'UnrelatedContract.used'.",
-      ]),
-    );
-    expect(filtered.analysisWarnings, isEmpty);
-  });
-
-  test(
-    'inherited field reads follow the receiver, not other implementers',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract { String get value; }
-abstract class OtherContract { String get value; }
-class Base { final String value = 'value'; }
-class Adapter extends Base implements Contract {}
-class OtherAdapter extends Base implements OtherContract {}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { print(Base().value); Adapter(); OtherAdapter(); }
-''');
-      final before = await analyze();
-      expect(
-        unused(before),
-        containsAll([
-          contains("'Contract.value'"),
-          contains("'OtherContract.value'"),
-        ]),
-      );
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { print(Adapter().value); OtherAdapter(); }
-''');
-      final after = await analyze();
-      expect(unused(after), contains(contains("'OtherContract.value'")));
-      expect(unused(after), isNot(contains(contains("'Contract.value'"))));
-      expect(after.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'abstract getter contracts survive different resolved read forms',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class ParentContract { int get direct; }
-abstract class Contract implements ParentContract {
-  int get direct;
-  int get implicit;
-  int get cascade;
-  int get pattern;
-  int get bounded;
-  int Function() get callable;
-  int get testOnly;
-  int get unused;
-}
-class Adapter implements Contract {
-  @override final int direct = 1;
-  @override int get implicit => 2;
-  @override int get cascade => 3;
-  @override int get pattern => 4;
-  @override int get bounded => 5;
-  @override int Function() get callable => () => 6;
-  @override int get testOnly => 7;
-  @override int get unused => 8;
-  String readImplicit() => implicit.toString();
-}
-void readBounded<T extends Adapter>(T value) => print(value.bounded);
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  final a = Adapter();
-  print(a.direct);
-  print(a.direct);
-  print(a.readImplicit());
-  a..cascade;
-  if (a case Adapter(pattern: final value)) { print(value); }
-  readBounded(a);
-  print(a.callable());
-}
-''');
-      workspace.write('test/api_test.dart', '''
-import 'package:app/api.dart';
-void main() => print(Adapter().testOnly);
-''');
-      final result = await analyze();
-      expect(unused(result), [contains("'Contract.unused'")]);
-      final testOnly = result.findings
-          .where((f) => f.ruleId == RuleId.testOnlyUsed)
-          .map((f) => f.message);
-      expect(testOnly, contains(contains("'Contract.testOnly'")));
-      expect(testOnly, isNot(contains(contains("'Contract.direct'"))));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'getter contracts follow initializer reads and compound assignments',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract {
-  int get initialized;
-  int get compound;
-  set compound(int value);
-  int get writeOnly;
-  set writeOnly(int value);
-}
-class Adapter implements Contract {
-  @override int get initialized => 1;
-  @override int compound = 2;
-  @override int writeOnly = 3;
-}
-class Holder {
-  final int stored = Adapter().initialized;
-}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  Holder();
-  final a = Adapter();
-  a.compound += 1;
-  a.writeOnly = 4;
-}
-''');
-      final result = await analyze();
-      final unusedGetters = result.findings
-          .where(
-            (f) =>
-                f.ruleId == RuleId.unusedElement &&
-                f.message.contains('getter'),
-          )
-          .map((f) => f.message);
-      expect(unusedGetters, contains(contains("'Contract.writeOnly'")));
-      expect(
-        unusedGetters,
-        isNot(contains(contains("'Contract.initialized'"))),
-      );
-      expect(unusedGetters, isNot(contains(contains("'Contract.compound'"))));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'reading a concrete override does not retain a concrete ancestor getter',
-    () async {
-      workspace.write('lib/api.dart', '''
-class Base { int get value => 1; }
-class Adapter extends Base { @override int get value => 2; }
-abstract class Contract { int get value; }
-class Other implements Contract { @override int get value => 3; }
-extension Extra on String { int get value => 4; }
-class Static { static int get value => 5; }
-int get value => 6;
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  print(Adapter().value);
-  print(''.value);
-  print(Static.value);
-  print(value);
-  Other();
-}
-''');
-      final result = await analyze();
-      expect(
-        unused(result),
-        containsAll([contains("'Base.value'"), contains("'Contract.value'")]),
-      );
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'super reads and dead this reads do not retain a subclass contract',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract {
-  int get value;
-  int get unused;
-}
-abstract class BaseContract { int get value; }
-class Base implements BaseContract {
-  @override int get value => 1;
-  int get unused => 2;
-}
-class Adapter extends Base implements Contract {
-  int readSuper() => super.value;
-  int readThis() => this.value;
-}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() => print(Adapter().readSuper());
-''');
-      final before = await analyze();
-      expect(
-        unused(before),
-        containsAll([
-          contains("'Contract.value'"),
-          contains("'Contract.unused'"),
-          contains("'Adapter.readThis'"),
-        ]),
-      );
-      expect(unused(before), isNot(contains(contains("'BaseContract.value'"))));
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() => print(Adapter().readThis());
-''');
-      final after = await analyze();
-      expect(unused(after), contains(contains("'Contract.unused'")));
-      expect(unused(after), isNot(contains(contains("'Contract.value'"))));
-      expect(after.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'multiple abstract contracts follow only the resolved receiver type',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class Left {
-  int get value;
-  int get unused;
-}
-abstract class Right {
-  int get value;
-  int get unused;
-}
-class Adapter implements Left, Right {
-  @override int get value => 1;
-  @override int get unused => 2;
-}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void read(Left a) => print(a.value);
-void main() => read(Adapter());
-''');
-      final interfaceRead = await analyze();
-      expect(
-        unused(interfaceRead),
-        containsAll([
-          contains("'Right.value'"),
-          contains("'Left.unused'"),
-          contains("'Right.unused'"),
-        ]),
-      );
-      expect(unused(interfaceRead), isNot(contains(contains("'Left.value'"))));
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void read(Adapter? a) => print(a?.value);
-void main() => read(Adapter());
-''');
-      final concreteRead = await analyze();
-      expect(
-        unused(concreteRead),
-        unorderedEquals([
-          "Unused public getter 'Left.unused'.",
-          "Unused public getter 'Right.unused'.",
-        ]),
-      );
-      expect(concreteRead.analysisWarnings, isEmpty);
-    },
-  );
-
-  test(
-    'generated getter reads retain the contract as production usage',
-    () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract {
-  int get used;
-  int get unused;
-}
-class Adapter implements Contract {
-  @override int get used => 1;
-  @override int get unused => 2;
-}
-''');
-      workspace.write('bin/main.dart', 'void main() {}');
-      workspace.write('lib/client.g.dart', '''
-import 'api.dart';
-void generated() => print(Adapter().used);
-''');
-      workspace.write('test/api_test.dart', '''
-import 'package:app/api.dart';
-void main() => print(Adapter().used);
-''');
-      final result = await analyze();
-      expect(unused(result), [contains("'Contract.unused'")]);
-      final testOnly = result.findings
-          .where((f) => f.ruleId == RuleId.testOnlyUsed)
-          .map((f) => f.message);
-      expect(testOnly, isNot(contains(contains("'Contract.used'"))));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
-
   test(
     'mixin-provided implementations and implicit super constructors survive',
     () async {
-      workspace.write('lib/api.dart', '''
-abstract class Contract { void save(); }
-mixin Implementation { void save() => helper(); }
-class Base { Base() { initialize(); } }
-class A extends Base with Implementation implements Contract {}
-void helper() {}
-void initialize() {}
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/mixin_provided_implementations_and_implicit_super',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/mixin_provided_implementations_and_implicit_super',
         'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { Contract object = A(); object.save(); }\n",
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -1491,14 +1108,10 @@ void initialize() {}
   test(
     'field initialization and local closures retain their dependencies',
     () async {
-      workspace.write('lib/api.dart', '''
-class A {
-  final value = initialize();
-  void save() { final callback = () => helper(); callback(); }
-}
-int initialize() => 1;
-void helper() {}
-''');
+      workspace.copyFixture(
+        'runner/reachability/field_initialization_and_local_closures_retain_their',
+        'lib/api.dart',
+      );
       final result = await analyze();
       expect(unused(result), isNot(contains(contains("'initialize'"))));
       expect(unused(result), isNot(contains(contains("'helper'"))));
@@ -1508,20 +1121,14 @@ void helper() {}
   test(
     'explicit accessors, compound assignments and generic methods resolve',
     () async {
-      workspace.write('lib/api.dart', '''
-class A<T> {
-  int get value => getterHelper();
-  set value(int input) { setterHelper(); }
-  T save(T input) => input;
-}
-int getterHelper() => 1;
-void setterHelper() {}
-class B { int get value => 2; void save() {} }
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() { final a = A<int>(); a.value++; a.save(1); A<String>().save('x'); B(); }
-''');
+      workspace.copyFixture(
+        'runner/reachability/explicit_accessors_compound_assignments_and_generic',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/explicit_accessors_compound_assignments_and_generic',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         unused(result),
@@ -1532,26 +1139,23 @@ void main() { final a = A<int>(); a.value++; a.save(1); A<String>().save('x'); B
     },
   );
 
-  test(
-    'named constructors do not share reachability with their host',
-    () async {
-      workspace.write('lib/api.dart', '''
-class A { A(); A.unused() { deadHelper(); } void save() {} }
-void deadHelper() {}
-''');
-      final result = await analyze();
-      expect(
-        unused(result),
-        containsAll([contains("'A.unused'"), contains("'deadHelper'")]),
-      );
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('named constructors do not share reachability with their host', () async {
+    workspace.copyFixture(
+      'runner/reachability/named_constructors_do_not_share_reachability_with_their',
+      'lib/api.dart',
+    );
+    final result = await analyze();
+    expect(
+      unused(result),
+      containsAll([contains("'A.unused'"), contains("'deadHelper'")]),
+    );
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   test('unreachable reference cycles stay unreachable', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/unreachable_reference_cycles_stay_unreachable',
       'lib/api.dart',
-      'class A { void save() {} }\nvoid first() => second();\nvoid second() => first();\n',
     );
     final result = await analyze();
     expect(
@@ -1563,9 +1167,9 @@ void deadHelper() {}
   test(
     'dynamic references preserve candidates and disclose approximation',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/dynamic_references_preserve_candidates_and_disclose',
         'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() { dynamic object = A(); object.save(); }\n",
       );
       final result = await analyze();
       expect(unused(result), isEmpty);
@@ -1579,17 +1183,13 @@ void deadHelper() {}
   test(
     'dynamic evidence groups sites but does not assert candidate dispatch',
     () async {
-      workspace.write('lib/api.dart', '''
-class A { int operator [](int index) => index; }
-void read(dynamic input) {
-  print(input['secret-literal-not-for-logs']);
-  print(input['another']);
-  print(input['a']['b']['c']);
-}
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/dynamic_evidence_groups_sites_but_does_not_assert',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/dynamic_evidence_groups_sites_but_does_not_assert',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() => read({'a': 1});",
       );
       final result = await analyze();
       final warning = result.analysisWarnings.single;
@@ -1605,53 +1205,35 @@ void read(dynamic input) {
     },
   );
 
-  test(
-    'SDK JSON closed reads do not retain same-name index operators',
-    () async {
-      workspace.write('lib/api.dart', '''
-class Candidate { int operator [](Object key) => indexHelper(); }
-int indexHelper() => 1;
-''');
-      workspace.write('bin/main.dart', '''
-import 'dart:convert' as convert;
-void main() {
-  final root = convert.json.decode('{}');
-  final alias = (root);
-  final child = alias['a'];
-  print(child['b']['c'] as String?);
-  print((root['groups']['flags']['parameters'] as Map).keys);
-  print(((convert.jsonDecode('{}'))!['a'] as List)[0] as int);
-  print((convert.jsonDecode('{}') as Map)['a']['b'] as String);
-  print((convert.json).decode('{}')['a'] as bool);
-}
-''');
-      final result = await analyze();
-      expect(result.analysisWarnings, isEmpty);
-      expect(unused(result), contains(contains("'indexHelper'")));
-    },
-  );
+  test('SDK JSON closed reads do not retain same-name index operators', () async {
+    workspace.copyFixture(
+      'runner/reachability/sdk_json_closed_reads_do_not_retain_same_name_index',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/sdk_json_closed_reads_do_not_retain_same_name_index',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(result.analysisWarnings, isEmpty);
+    expect(unused(result), contains(contains("'indexHelper'")));
+  });
 
-  test(
-    'SDK JSON proof keeps real source and index argument references',
-    () async {
-      workspace.write('lib/api.dart', '''
-String source() => '{}';
-String key() => 'key';
-class Candidate { int operator [](Object key) => indexHelper(); }
-int indexHelper() => 1;
-''');
-      workspace.write('bin/main.dart', '''
-import 'dart:convert';
-import 'package:app/api.dart';
-void main() { print(jsonDecode(source())[key()] as String); }
-''');
-      final result = await analyze();
-      expect(result.analysisWarnings, isEmpty);
-      expect(unused(result), contains(contains("'indexHelper'")));
-      expect(unused(result), isNot(contains(contains("'source'"))));
-      expect(unused(result), isNot(contains(contains("'key'"))));
-    },
-  );
+  test('SDK JSON proof keeps real source and index argument references', () async {
+    workspace.copyFixture(
+      'runner/reachability/sdk_json_proof_keeps_real_source_and_index_argument',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/sdk_json_proof_keeps_real_source_and_index_argument',
+      'bin/main.dart',
+    );
+    final result = await analyze();
+    expect(result.analysisWarnings, isEmpty);
+    expect(unused(result), contains(contains("'indexHelper'")));
+    expect(unused(result), isNot(contains(contains("'source'"))));
+    expect(unused(result), isNot(contains(contains("'key'"))));
+  });
 
   test('JSON provenance rejects escape and mutation on any alias', () async {
     const cases = [
@@ -1684,9 +1266,9 @@ class Candidate { int operator [](Object key) => indexHelper(); }
 int indexHelper() => 1;
 dynamic run() { $body }
 ''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/json_provenance_rejects_escape_and_mutation_on_any_alias',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() { run(); }",
       );
       final result = await analyze();
       expect(
@@ -1730,9 +1312,9 @@ void run() {
   print(root['a'] as int);
 }
 ''');
-        workspace.write(
+        workspace.copyFixture(
+          'runner/reachability/json_provenance_verifies_declaration_and_the_exact_codec',
           'bin/main.dart',
-          "import 'package:app/api.dart'; void main() { run(); }",
         );
         final result = await analyze();
         expect(
@@ -1761,14 +1343,13 @@ void run() {
   test(
     'initializer and host fallback share one diagnostic source site',
     () async {
-      workspace.write('lib/api.dart', '''
-dynamic input = {'x': 1};
-class A { final value = input['x']; }
-class Candidate { int operator [](String key) => 1; }
-''');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/initializer_and_host_fallback_share_one_diagnostic',
+        'lib/api.dart',
+      );
+      workspace.copyFixture(
+        'runner/reachability/initializer_and_host_fallback_share_one_diagnostic',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() { A(); }",
       );
       final result = await analyze();
       final warning = result.analysisWarnings.single;
@@ -1783,48 +1364,47 @@ class Candidate { int operator [](String key) => 1; }
       'kareki-config.yaml',
       'keep_alive_annotations:\n  custom: [Keep]\n',
     );
-    workspace.write('lib/api.dart', '''
-class Keep { const Keep(); }
-class A { @Keep() void save() {} }
-class B { void save() {} }
-''');
-    workspace.write('bin/main.dart', 'void main() {}\n');
+    workspace.copyFixture(
+      'runner/reachability/keep_alive_annotations_root_only_the_annotated',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/keep_alive_annotations_root_only_the_annotated',
+      'bin/main.dart',
+    );
     final result = await analyze();
     expect(unused(result), contains(contains("'B.save'")));
     expect(unused(result), isNot(contains(contains("'A.save'"))));
   });
 
-  test(
-    'part and extension members are reachable through their own IDs',
-    () async {
-      workspace.write(
-        'lib/api.dart',
-        "part 'part.dart';\nextension Ext on String { void save() => helper(); }\n",
-      );
-      workspace.write(
-        'lib/part.dart',
-        "part of 'api.dart';\nvoid helper() {}\n",
-      );
-      workspace.write(
-        'bin/main.dart',
-        "import 'package:app/api.dart';\nvoid main() => 'x'.save();\n",
-      );
-      expect(unused(await analyze()), isEmpty);
-    },
-  );
+  test('part and extension members are reachable through their own IDs', () async {
+    workspace.copyFixture(
+      'runner/reachability/part_and_extension_members_are_reachable_through_their',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/part_and_extension_members_are_reachable_through_their',
+      'lib/part.dart',
+    );
+    workspace.copyFixture(
+      'runner/reachability/part_and_extension_members_are_reachable_through_their',
+      'bin/main.dart',
+    );
+    expect(unused(await analyze()), isEmpty);
+  });
 
   test('conditional alternatives are protected across platforms', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/conditional_alternatives_are_protected_across_platforms',
       'lib/api.dart',
-      "import 'stub.dart' if (dart.library.html) 'browser.dart';\nclass A { void save() => platform(); }\n",
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/conditional_alternatives_are_protected_across_platforms',
       'lib/stub.dart',
-      'void platform() => stubHelper();\nvoid stubHelper() {}\n',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/reachability/conditional_alternatives_are_protected_across_platforms',
       'lib/browser.dart',
-      'void platform() => browserHelper();\nvoid browserHelper() {}\n',
     );
     final result = await analyze();
     expect(unused(result), isEmpty);
@@ -1848,9 +1428,9 @@ class B { void save() {} }
           'void save() {}\nvoid dead() {}\n',
         );
       }
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/package_filter_limits_findings_while_sibling_references',
         'bin/main.dart',
-        "import 'package:core/api.dart';\nvoid main() => save();\n",
       );
       configurePackages({
         'app': '.',
@@ -1872,9 +1452,9 @@ class B { void save() {} }
   test(
     'resolution errors are explicit and cannot overwrite a baseline',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/reachability/resolution_errors_are_explicit_and_cannot_overwrite_a',
         'lib/broken.dart',
-        "import 'package:missing/api.dart';\nvoid broken() => missing();\n",
       );
       expect(analyze, throwsA(isA<ResolvedAnalysisException>()));
       workspace.write('baseline.json', 'preserve this content');
@@ -1916,7 +1496,10 @@ class B { void save() {} }
   });
 
   test('default resolution, suppression and stable baseline IDs', () async {
-    workspace.write('lib/unique.dart', 'void uniqueDead() {}\n');
+    workspace.copyFixture(
+      'runner/reachability/default_resolution_suppression_and_stable_baseline_ids',
+      'lib/unique.dart',
+    );
     workspace.write('kareki-config.yaml', '');
     final result = await analyze();
     final shared = result.findings.firstWhere(
@@ -1938,13 +1521,10 @@ class B { void save() {} }
       ], workingDirectory: workspace.path),
       0,
     );
-    workspace.write('lib/api.dart', '''
-class A { void save() {} }
-class B {
-  // kareki: ignore=unused_element
-  void save() {}
-}
-''');
+    workspace.copyFixture(
+      'runner/reachability/default_resolution_suppression_and_stable_baseline_ids',
+      'lib/api.dart',
+    );
     expect(unused(await analyze()), isNot(contains(contains("'B.save'"))));
     workspace.write('kareki-config.yaml', 'analysis_mode: invalid\n');
     expect(

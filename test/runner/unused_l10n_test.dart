@@ -34,16 +34,10 @@ void main() {
     'getter references ignore generated roots, overrides and unrelated names',
     () async {
       writeL10n(workspace);
-      workspace.write('lib/main.dart', '''
-import 'l10n/app_localizations.dart';
-class Unrelated { String get dead => 'not a translation'; }
-void main() {
-  print(AppLocalizations.of(Object()).used);
-  print(Unrelated().dead);
-  // AppLocalizations.of(context).dead
-  print('l10n.dead');
-}
-''');
+      workspace.copyFixture(
+        'runner/unused_l10n/getter_references_ignore_generated_roots_overrides_and',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(keys(result), {'dead'});
       expect(
@@ -84,48 +78,27 @@ void main() {
         'select': 'String g',
       },
     );
-    workspace.write('lib/main.dart', '''
-import 'l10n/app_localizations.dart';
-void consume(String Function(String) callback) { print(callback('x')); }
-void main() {
-  final l10n = AppLocalizations.of(Object());
-  consume(l10n.hello);
-  print(l10n.plural(n: 2));
-  print(l10n.select('other'));
-}
-''');
+    workspace.copyFixture(
+      'runner/unused_l10n/methods_named_arguments_plural_select_and_tear_offs',
+      'lib/main.dart',
+    );
     expect(keys(await analyze()), {'dead'});
   });
 
-  test(
-    'wrappers, extensions, fields, arguments, aliases and exports',
-    () async {
-      writeL10n(workspace);
-      workspace.write(
-        'lib/facade.dart',
-        "export 'l10n/app_localizations.dart';",
-      );
-      workspace.write('lib/main.dart', '''
-import 'facade.dart' as loc;
-loc.AppLocalizations useL10n() => loc.AppLocalizations.of(Object());
-extension ContextL10n on Object { loc.AppLocalizations get l10n => useL10n(); }
-class Holder {
-  Holder(this.value);
-  final loc.AppLocalizations value;
-  String get text => value.used;
-}
-String read(loc.AppLocalizations value) => value.used;
-void main() {
-  print(Object().l10n.used);
-  print(Holder(useL10n()).text);
-  print(read(useL10n()));
-}
-''');
-      final result = await analyze();
-      expect(keys(result), {'dead'});
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('wrappers, extensions, fields, arguments, aliases and exports', () async {
+    writeL10n(workspace);
+    workspace.copyFixture(
+      'runner/unused_l10n/wrappers_extensions_fields_arguments_aliases_and_exports',
+      'lib/facade.dart',
+    );
+    workspace.copyFixture(
+      'runner/unused_l10n/wrappers_extensions_fields_arguments_aliases_and_exports',
+      'lib/main.dart',
+    );
+    final result = await analyze();
+    expect(keys(result), {'dead'});
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   for (final path in [
     'test/use_test.dart',
@@ -148,10 +121,10 @@ void neverCalled() { print(AppLocalizations.of(Object()).used); }
 
   test('direct locale implementation use maps back to the template', () async {
     writeL10n(workspace);
-    workspace.write('lib/main.dart', '''
-import 'l10n/app_localizations_en.dart';
-void main() { print(AppLocalizationsEn().used); }
-''');
+    workspace.copyFixture(
+      'runner/unused_l10n/direct_locale_implementation_use_maps_back_to_the',
+      'lib/main.dart',
+    );
     expect(keys(await analyze()), {'dead'});
   });
 
@@ -168,11 +141,10 @@ void main() { print(AppLocalizationsEn().used); }
         'lib/l10n/intl_messages_en.arb',
         '{"@@locale":"en","used":"Used","dead":"Dead","extra":"Unused locale-only"}',
       );
-      workspace.write('lib/main.dart', '''
-import 'l10n/l10n.dart';
-L10n useL10n() => L10n.of(Object());
-void main() { print(useL10n().used); }
-''');
+      workspace.copyFixture(
+        'runner/unused_l10n/winticket_configuration_and_multiple_locales_report_one',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(keys(result), {'dead'});
       expect(result.findings, hasLength(1));
@@ -189,9 +161,9 @@ void main() { print(useL10n().used); }
       className: 'Strings',
       template: 'main_en.arb',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_l10n/custom_paths_multi_dot_output_and_implicit_defaults',
       'lib/main.dart',
-      "import 'generated/strings.custom.dart';\nvoid main() { print(Strings.of(Object()).used); }",
     );
     expect(keys(await analyze()), {'dead'});
     workspace.dispose();
@@ -204,12 +176,16 @@ void main() { print(useL10n().used); }
     'configured outputs outside ordinary source directories are resolved',
     () async {
       writeL10n(workspace, outputDir: 'generated/translations');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/unused_l10n/configured_outputs_outside_ordinary_source_directories',
         'tool/main.dart',
-        "import '../generated/translations/app_localizations.dart';\nvoid main() { print(AppLocalizations.of(Object()).used); }",
       );
       expect(keys(await analyze()), {'dead'});
-      workspace.write('tool/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_l10n/configured_outputs_outside_ordinary_source_directories',
+        'tool/main.dart',
+        variant: 'edit_2',
+      );
       expect(keys(await analyze()), {'used', 'dead'});
     },
   );
@@ -219,11 +195,10 @@ void main() { print(useL10n().used); }
     workspace.write('melos.yaml', 'name: fixture\npackages: [packages/*]\n');
     writeL10n(workspace, prefix: 'packages/a', packageName: 'a');
     writeL10n(workspace, prefix: 'packages/b', packageName: 'b');
-    workspace.write('packages/b/lib/main.dart', '''
-import 'package:a/l10n/app_localizations.dart' as a;
-import 'l10n/app_localizations.dart' as b;
-void main() { print(a.AppLocalizations.of(Object()).used); print(b.AppLocalizations.of(Object()).dead); }
-''');
+    workspace.copyFixture(
+      'runner/unused_l10n/cross_package_references_and_same_named_resource',
+      'packages/b/lib/main.dart',
+    );
     final result = await analyze();
     expect(
       result.findings
@@ -238,9 +213,10 @@ void main() { print(a.AppLocalizations.of(Object()).used); print(b.AppLocalizati
 
   test('dynamic access retains matching keys and emits a warning', () async {
     writeL10n(workspace);
-    workspace.write('lib/main.dart', '''
-void main() { dynamic value = Object(); print(value.used); }
-''');
+    workspace.copyFixture(
+      'runner/unused_l10n/dynamic_access_retains_matching_keys_and_emits_a_warning',
+      'lib/main.dart',
+    );
     final result = await analyze();
     expect(keys(result), {'dead'});
     expect(result.analysisWarnings, contains(contains('Localization use')));
@@ -250,10 +226,10 @@ void main() { dynamic value = Object(); print(value.used); }
     'external consumers conservatively retain escaping translation families',
     () async {
       writeL10n(workspace);
-      workspace.write('lib/main.dart', '''
-import 'l10n/app_localizations.dart';
-void main() { print(AppLocalizations.of(Object())); }
-''');
+      workspace.copyFixture(
+        'runner/unused_l10n/external_consumers_conservatively_retain_escaping',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(keys(result), isEmpty);
       expect(result.analysisWarnings, contains(contains('unknown consumer')));
@@ -262,17 +238,10 @@ void main() { print(AppLocalizations.of(Object())); }
 
   test('object-pattern getters and generic bounds retain exact keys', () async {
     writeL10n(workspace);
-    workspace.write('lib/main.dart', """
-import 'l10n/app_localizations.dart';
-String read<T extends AppLocalizations>(T value) => value.used;
-void recursive<T extends Comparable<T>>(T value) { print(value); }
-void main() {
-  final AppLocalizations(:used) = AppLocalizations.of(Object());
-  print(used);
-  print(read(AppLocalizations.of(Object())));
-  recursive(1);
-}
-""");
+    workspace.copyFixture(
+      'runner/unused_l10n/object_pattern_getters_and_generic_bounds_retain_exact',
+      'lib/main.dart',
+    );
     final result = await analyze();
     expect(keys(result), {'dead'});
     expect(result.analysisWarnings, isEmpty);
@@ -280,15 +249,10 @@ void main() {
 
   test('unproven function values and abstract consumers retain keys', () async {
     writeL10n(workspace);
-    workspace.write('lib/main.dart', """
-import 'l10n/app_localizations.dart';
-abstract class Consumer { void consume(AppLocalizations value); }
-void invoke(void Function(AppLocalizations) callback, Consumer consumer) {
-  callback(AppLocalizations.of(Object()));
-  consumer.consume(AppLocalizations.of(Object()));
-}
-void main() {}
-""");
+    workspace.copyFixture(
+      'runner/unused_l10n/unproven_function_values_and_abstract_consumers_retain',
+      'lib/main.dart',
+    );
     final result = await analyze();
     expect(keys(result), isEmpty);
     expect(result.analysisWarnings, contains(contains('unknown consumer')));
@@ -299,10 +263,10 @@ void main() {}
     workspace.write('melos.yaml', 'name: fixture\npackages: [packages/*]\n');
     writeL10n(workspace, prefix: 'packages/a', packageName: 'a');
     writeL10n(workspace, prefix: 'packages/b', packageName: 'b');
-    workspace.write('packages/a/lib/main.dart', """
-import 'l10n/app_localizations.dart';
-void main() { print(AppLocalizations.of(Object()) as dynamic); }
-""");
+    workspace.copyFixture(
+      'runner/unused_l10n/escaping_one_resource_family_does_not_hide_another',
+      'packages/a/lib/main.dart',
+    );
     final result = await analyze();
     expect(result.findings.map((f) => f.packageName).toSet(), {'b'});
     expect(keys(result), {'used', 'dead'});
@@ -373,12 +337,16 @@ void main() { print(AppLocalizations.of(Object()) as dynamic); }
       );
       expect(keys(await analyze()), isEmpty);
       workspace.write('kareki-config.yaml', '{}');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/unused_l10n/suppression_uses_arb_paths_and_names_repeated_runs_have',
         'lib/main.dart',
-        "import 'l10n/app_localizations.dart';\nvoid main() { print(AppLocalizations.of(Object()).used); }",
       );
       expect(keys(await analyze()), {'dead'});
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_l10n/suppression_uses_arb_paths_and_names_repeated_runs_have',
+        'lib/main.dart',
+        variant: 'edit_2',
+      );
       expect(keys(await analyze()), {'used', 'dead'});
     },
   );
@@ -507,7 +475,10 @@ void main() { print(AppLocalizations.of(Object()) as dynamic); }
       File(
         p.join(workspace.path, 'lib/l10n/app_localizations_en.dart'),
       ).deleteSync();
-      workspace.write('lib/l10n/app_localizations.dart', 'class Unrelated {}');
+      workspace.copyFixture(
+        'runner/unused_l10n/valid_dart_without_the_configured_generated_class_fails',
+        'lib/l10n/app_localizations.dart',
+      );
       await expectLater(
         analyze(),
         throwsA(
@@ -525,11 +496,10 @@ void main() { print(AppLocalizations.of(Object()) as dynamic); }
     'escaping callbacks that return localization retain the resource family',
     () async {
       writeL10n(workspace);
-      workspace.write('lib/main.dart', """
-import 'l10n/app_localizations.dart';
-AppLocalizations factory() => AppLocalizations.of(Object());
-void main() { print(factory); }
-""");
+      workspace.copyFixture(
+        'runner/unused_l10n/escaping_callbacks_that_return_localization_retain_the',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(keys(result), isEmpty);
       expect(result.analysisWarnings, contains(contains('unknown consumer')));
@@ -538,11 +508,10 @@ void main() { print(factory); }
 
   test('DartDoc references do not count as translation uses', () async {
     writeL10n(workspace);
-    workspace.write('lib/main.dart', """
-import 'l10n/app_localizations.dart';
-/// [AppLocalizations.dead] is documentation, not an application reference.
-void main() { print(AppLocalizations.of(Object()).used); }
-""");
+    workspace.copyFixture(
+      'runner/unused_l10n/dartdoc_references_do_not_count_as_translation_uses',
+      'lib/main.dart',
+    );
     expect(keys(await analyze()), {'dead'});
   });
 

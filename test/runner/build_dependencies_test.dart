@@ -43,7 +43,10 @@ void main() {
         'vendor/transitive/lib/options.yaml',
         'include: package:rules/options.yaml\n',
       );
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/build_dependencies/options_includes_follow_relative_package_and_transitive',
+        'lib/main.dart',
+      );
       final result = await analyze(strict: true);
       expect(result.findings.map((f) => f.stableId), ['pubdep|app|unused']);
     },
@@ -57,34 +60,35 @@ void main() {
         dependencies: {'flutter', 'font_assets', 'unused_font'},
       );
       workspace.write('vendor/flutter/pubspec.yaml', 'name: flutter\n');
-      workspace.write('vendor/flutter/lib/src/widgets/icon_data.dart', '''
-class IconData {
-  const IconData(int code, {this.fontPackage});
-  final String? fontPackage;
-}
-''');
-      workspace.write('vendor/flutter/lib/widgets.dart', '''
-export 'src/widgets/icon_data.dart';
-import 'src/widgets/icon_data.dart';
-class Icons { static const add = IconData(1, fontPackage: 'font_assets'); }
-''');
-      workspace.write('lib/main.dart', '''
-import 'package:flutter/widgets.dart';
-class IconData { const IconData({String? fontPackage}); }
-void main() { print(Icons.add); print(const IconData(fontPackage: 'unused_font')); }
-''');
+      workspace.copyFixture(
+        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
+        'vendor/flutter/lib/src/widgets/icon_data.dart',
+      );
+      workspace.copyFixture(
+        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
+        'vendor/flutter/lib/widgets.dart',
+      );
+      workspace.copyFixture(
+        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(result.findings.map((f) => f.stableId), [
         'pubdep|app|unused_font',
       ]);
-      workspace.write('lib/main.dart', '''
-import 'package:flutter/widgets.dart';
-void main() { print(const IconData(2, fontPackage: 'font_assets')); }
-''');
+      workspace.copyFixture(
+        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
+        'lib/main.dart',
+        variant: 'edit_2',
+      );
       expect((await analyze()).findings.map((f) => f.stableId), [
         'pubdep|app|unused_font',
       ]);
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/build_dependencies/resolved_icon_font_use_is_package_scoped_and_works_in',
+        'lib/main.dart',
+        variant: 'edit_3',
+      );
       expect((await analyze()).findings.map((f) => f.stableId), [
         'pubdep|app|font_assets',
         'pubdep|app|unused_font',

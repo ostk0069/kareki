@@ -90,17 +90,10 @@ class FontFamily {
     'individual FlutterGen image and font uses exclude generated literals',
     () async {
       setup();
-      workspace.write('lib/main.dart', '''
-import 'gen/assets.gen.dart';
-import 'gen/fonts.gen.dart';
-void main() {
-  final images = Assets.images;
-  print(images.used.image());
-  print(FontFamily.usedFont);
-  // Assets.images.dead
-  print('Assets.images.dead');
-}
-''');
+      workspace.copyFixture(
+        'runner/unused_asset/individual_fluttergen_image_and_font_uses_exclude',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(unused(result), {
         "Unused asset 'assets/images/dead.png'.",
@@ -121,33 +114,28 @@ void main() {
 
   test('imports alone retain no resources', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/imports_alone_retain_no_resources',
       'lib/main.dart',
-      "import 'gen/assets.gen.dart';\nvoid main() {}\n",
     );
     expect((await analyze()).findings, hasLength(5));
   });
 
   test('values enumerations and raw string constants', () async {
     setup();
-    workspace.write('lib/main.dart', '''
-import 'gen/assets.gen.dart';
-const family = 'Used' + 'Font';
-void main() {
-  print(Assets.images.values);
-  print(Assets.data);
-  print(family);
-}
-''');
+    workspace.copyFixture(
+      'runner/unused_asset/values_enumerations_and_raw_string_constants',
+      'lib/main.dart',
+    );
     expect(unused(await analyze()), {"Unused font family 'DeadFont'."});
   });
 
   test('container escape conservatively retains its images', () async {
     setup();
-    workspace.write('lib/main.dart', '''
-import 'gen/assets.gen.dart';
-void main() { print(Assets.images); }
-''');
+    workspace.copyFixture(
+      'runner/unused_asset/container_escape_conservatively_retains_its_images',
+      'lib/main.dart',
+    );
     expect(unused(await analyze()), {
       "Unused asset 'assets/data.json'.",
       "Unused font family 'DeadFont'.",
@@ -159,16 +147,14 @@ void main() { print(Assets.images); }
     'raw paths, constants, interpolation, tests and unreachable bodies count',
     () async {
       setup();
-      workspace.write(
+      workspace.copyFixture(
+        'runner/unused_asset/raw_paths_constants_interpolation_tests_and_unreachable',
         'lib/main.dart',
-        "void main() {}\nvoid dead() { print('assets/data.json'); print('UsedFont'); }",
       );
-      workspace.write('test/sample_test.dart', r'''
-void main() {
-  const directory = 'assets/images/';
-  print('${directory}used.png');
-}
-''');
+      workspace.copyFixture(
+        'runner/unused_asset/raw_paths_constants_interpolation_tests_and_unreachable',
+        'test/sample_test.dart',
+      );
       expect(unused(await analyze()), {
         "Unused asset 'assets/images/dead.png'.",
         "Unused font family 'DeadFont'.",
@@ -178,18 +164,19 @@ void main() {
 
   test('direct resolution variant paths retain the logical image', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/direct_resolution_variant_paths_retain_the_logical_image',
       'lib/main.dart',
-      "void main() { print('assets/images/2.0x/used.png'); }",
     );
     expect((await analyze()).findings, hasLength(4));
   });
 
   test('dynamic prefixes retain only matching assets with a warning', () async {
     setup();
-    workspace.write('lib/main.dart', r'''
-void main(List<String> args) { print('assets/images/${args.first}.png'); }
-''');
+    workspace.copyFixture(
+      'runner/unused_asset/dynamic_prefixes_retain_only_matching_assets_with_a',
+      'lib/main.dart',
+    );
     final result = await analyze();
     expect(result.analysisWarnings, hasLength(1));
     expect(unused(result), {
@@ -204,11 +191,10 @@ void main(List<String> args) { print('assets/images/${args.first}.png'); }
     workspace.write('melos.yaml', 'packages:\n  - .\n  - packages/*\n');
     setup(prefix: 'packages/a/', name: 'a');
     setup(prefix: 'packages/b/', name: 'b');
-    workspace.write('lib/main.dart', '''
-import 'package:a/gen/assets.gen.dart';
-import 'package:a/gen/fonts.gen.dart';
-void main() { print(Assets.images.used.path); print(FontFamily.usedFont); }
-''');
+    workspace.copyFixture(
+      'runner/unused_asset/workspace_package_identity_and_reporting_filter',
+      'lib/main.dart',
+    );
     final result = await analyze(packages: {'a'});
     expect(result.findings, hasLength(3));
     expect(result.findings.every((f) => f.packageName == 'a'), isTrue);
@@ -220,9 +206,9 @@ void main() { print(Assets.images.used.path); print(FontFamily.usedFont); }
     workspace.write('melos.yaml', 'packages:\n  - .\n  - packages/*\n');
     setup(prefix: 'packages/a/', name: 'a');
     setup(prefix: 'packages/b/', name: 'b');
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/package_qualified_raw_paths_retain_only_their_owner',
       'lib/main.dart',
-      "void main() { print('packages/a/assets/images/used.png'); print('packages/a/UsedFont'); }",
     );
     expect((await analyze(packages: {'a'})).findings, hasLength(3));
     expect((await analyze(packages: {'b'})).findings, hasLength(5));
@@ -230,7 +216,10 @@ void main() { print(Assets.images.used.path); print(FontFamily.usedFont); }
 
   test('exclude paths, names and ignore rules', () async {
     setup();
-    workspace.write('lib/main.dart', 'void main() {}');
+    workspace.copyFixture(
+      'runner/unused_asset/exclude_paths_names_and_ignore_rules',
+      'lib/main.dart',
+    );
     workspace.write('kareki-config.yaml', '''
 exclude:
   files: ['assets/images/**']
@@ -241,36 +230,22 @@ exclude:
     expect((await analyze()).findings, isEmpty);
   });
 
-  test(
-    'custom generated paths and names, patterns and package fonts',
-    () async {
-      setup();
-      workspace.write('lib/custom/resources.dart', r"""
-// GENERATED CODE - DO NOT MODIFY BY HAND
-// FlutterGen
-class CustomResources {
-  String get chosen => 'assets/images/used.png';
-}
-class CustomFonts {
-  static const package = 'runner_fixture';
-  static const chosen = 'packages/$package/UsedFont';
-}
-""");
-      workspace.write('lib/main.dart', """
-import 'custom/resources.dart';
-void main() {
-  final CustomResources(:chosen) = CustomResources();
-  print(chosen);
-  print(CustomFonts.chosen);
-}
-""");
-      expect(unused(await analyze()), {
-        "Unused asset 'assets/images/dead.png'.",
-        "Unused asset 'assets/data.json'.",
-        "Unused font family 'DeadFont'.",
-      });
-    },
-  );
+  test('custom generated paths and names, patterns and package fonts', () async {
+    setup();
+    workspace.copyFixture(
+      'runner/unused_asset/custom_generated_paths_and_names_patterns_and_package',
+      'lib/custom/resources.dart',
+    );
+    workspace.copyFixture(
+      'runner/unused_asset/custom_generated_paths_and_names_patterns_and_package',
+      'lib/main.dart',
+    );
+    expect(unused(await analyze()), {
+      "Unused asset 'assets/images/dead.png'.",
+      "Unused asset 'assets/data.json'.",
+      "Unused font family 'DeadFont'.",
+    });
+  });
 
   test(
     'explicit package argument disambiguates identical paths and fonts',
@@ -279,14 +254,10 @@ void main() {
       workspace.write('melos.yaml', 'packages: [., packages/*]');
       setup(prefix: 'packages/a/', name: 'a');
       setup(prefix: 'packages/b/', name: 'b');
-      workspace.write('packages/b/lib/main.dart', """
-void consume(String path, {required String package}) {}
-void font({required String fontFamily, required String fontPackage}) {}
-void main() {
-  consume('assets/images/used.png', package: 'a');
-  font(fontFamily: 'UsedFont', fontPackage: 'a');
-}
-""");
+      workspace.copyFixture(
+        'runner/unused_asset/explicit_package_argument_disambiguates_identical_paths',
+        'packages/b/lib/main.dart',
+      );
       expect((await analyze(packages: {'a'})).findings, hasLength(3));
       expect((await analyze(packages: {'b'})).findings, hasLength(5));
     },
@@ -299,15 +270,10 @@ void main() {
       workspace.write('melos.yaml', 'packages: [., packages/*]');
       setup(prefix: 'packages/a/', name: 'a');
       setup(prefix: 'packages/b/', name: 'b');
-      workspace.write('packages/b/lib/main.dart', r"""
-import 'package:a/gen/fonts.gen.dart';
-void consume(String path, {required String package}) {}
-void main() {
-  print(FontFamily.usedFont);
-  const directory = 'assets/images/';
-  consume('${directory}used.png', package: 'a');
-}
-""");
+      workspace.copyFixture(
+        'runner/unused_asset/generated_font_identity_and_package_qualified',
+        'packages/b/lib/main.dart',
+      );
       expect((await analyze(packages: {'a'})).findings, hasLength(3));
       expect((await analyze(packages: {'b'})).findings, hasLength(5));
     },
@@ -315,11 +281,14 @@ void main() {
 
   test('other generated sources remain consumers', () async {
     setup();
-    workspace.write('lib/use.g.dart', """
-// GENERATED CODE - DO NOT MODIFY BY HAND
-void use() { print('assets/data.json'); }
-""");
-    workspace.write('lib/main.dart', 'void main() {}');
+    workspace.copyFixture(
+      'runner/unused_asset/other_generated_sources_remain_consumers',
+      'lib/use.g.dart',
+    );
+    workspace.copyFixture(
+      'runner/unused_asset/other_generated_sources_remain_consumers',
+      'lib/main.dart',
+    );
     expect((await analyze()).findings, hasLength(4));
   });
 
@@ -327,17 +296,20 @@ void use() { print('assets/data.json'); }
     'a FlutterGen mention in user code does not turn it into generated code',
     () async {
       setup();
-      workspace.write('lib/main.dart', """
-// FlutterGen is optional here.
-void main() { print('assets/data.json'); }
-""");
+      workspace.copyFixture(
+        'runner/unused_asset/a_fluttergen_mention_in_user_code_does_not_turn_it_into',
+        'lib/main.dart',
+      );
       expect((await analyze()).findings, hasLength(4));
     },
   );
 
   test('unresolved sources fail closed', () async {
     setup();
-    workspace.write('lib/main.dart', "import 'missing.dart'; void main() {}");
+    workspace.copyFixture(
+      'runner/unused_asset/unresolved_sources_fail_closed',
+      'lib/main.dart',
+    );
     expect(analyze(), throwsA(isA<ResolvedAnalysisException>()));
   });
 
@@ -364,7 +336,10 @@ void main() { print('assets/data.json'); }
     'registrations, caches, binary files and unrelated basenames do not retain assets',
     () async {
       setup();
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_asset/registrations_caches_binary_files_and_unrelated',
+        'lib/main.dart',
+      );
       workspace.write(
         '.dart_tool/cache/config.json',
         '{"path":"assets/images/used.png"}',
@@ -396,7 +371,10 @@ void main() { print('assets/data.json'); }
 
   test('baseline/report metadata cannot count as resource usage', () async {
     setup();
-    workspace.write('lib/main.dart', 'void main() {}');
+    workspace.copyFixture(
+      'runner/unused_asset/baseline_report_metadata_cannot_count_as_resource_usage',
+      'lib/main.dart',
+    );
     workspace.write(
       'reports/output.json',
       '{"tool":"kareki","findings":[{"message":"assets/images/used.png"}]}',
@@ -444,7 +422,10 @@ flutter:
     'unreadable text consumers fail closed instead of reporting unused assets',
     () async {
       setup();
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_asset/unreadable_text_consumers_fail_closed_instead_of',
+        'lib/main.dart',
+      );
       workspace.write('native/invalid.json', '{}');
       File(
         p.join(workspace.path, 'native/invalid.json'),
@@ -456,9 +437,9 @@ flutter:
 
   test('direct font-file loads retain their family', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/direct_font_file_loads_retain_their_family',
       'lib/main.dart',
-      "void main() { print('fonts/bold.ttf'); }",
     );
     expect(unused(await analyze()), {
       "Unused asset 'assets/data.json'.",
@@ -470,9 +451,9 @@ flutter:
 
   test('FlutterGen references survive a symlinked workspace root', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/fluttergen_references_survive_a_symlinked_workspace_root',
       'lib/main.dart',
-      "import 'gen/assets.gen.dart'; void main() { print(Assets.images.used.path); }",
     );
     final link = Link('${workspace.path}_link')..createSync(workspace.path);
     addTearDown(link.deleteSync);
@@ -495,16 +476,10 @@ flutter:
     'adjacent strings, parenthesized qualifiers and uncertain package properties',
     () async {
       setup();
-      workspace.write('lib/main.dart', """
-class Config { const Config(this.name); final String name; }
-void consume(String path, {required String package}) {}
-void main(List<String> args) {
-  print('assets/' 'data.json');
-  consume('assets/images/used.png', package: ('runner_fixture'));
-  final config = Config(args.first);
-  consume('assets/images/dead.png', package: (config).name);
-}
-""");
+      workspace.copyFixture(
+        'runner/unused_asset/adjacent_strings_parenthesized_qualifiers_and_uncertain',
+        'lib/main.dart',
+      );
       final result = await analyze();
       expect(unused(result), {
         "Unused font family 'UsedFont'.",
@@ -516,12 +491,10 @@ void main(List<String> args) {
 
   test('returning a generated directory retains its members', () async {
     setup();
-    workspace.write('lib/main.dart', """
-import 'gen/assets.gen.dart';
-Object directory() { return Assets.images; }
-void skip() { return; }
-void main() { print(directory()); skip(); }
-""");
+    workspace.copyFixture(
+      'runner/unused_asset/returning_a_generated_directory_retains_its_members',
+      'lib/main.dart',
+    );
     expect(unused(await analyze()), {
       "Unused asset 'assets/data.json'.",
       "Unused font family 'UsedFont'.",
@@ -537,12 +510,10 @@ void main() { print(directory()); skip(); }
         generated.readAsStringSync().replaceAll('// FlutterGen\n', ''),
       );
     }
-    workspace.write('lib/main.dart', """
-import 'gen/assets.gen.dart';
-import 'gen/fonts.gen.dart';
-/// See [Assets.images.dead].
-void main() { print(Assets.images.used); print(FontFamily.usedFont); }
-""");
+    workspace.copyFixture(
+      'runner/unused_asset/older_generated_headers_and_dartdoc_references',
+      'lib/main.dart',
+    );
     expect(unused(await analyze()), {
       "Unused asset 'assets/data.json'.",
       "Unused asset 'assets/images/dead.png'.",
@@ -559,13 +530,13 @@ void main() { print(Assets.images.used); print(FontFamily.usedFont); }
     addTearDown(external.dispose);
     // Minimal SDK-independent protocol fixture; the unrelated workspace type
     // below ensures that an identifier name alone cannot retain resources.
-    external.write(
+    external.copyFixture(
+      'runner/unused_asset/assetmanifest_api_is_recognized_by_resolved_library/external',
       'lib/src/services/asset_manifest.dart',
-      'class AssetManifest { static void loadFromAssetBundle(Object bundle) {} }',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/assetmanifest_api_is_recognized_by_resolved_library',
       'lib/main.dart',
-      "import 'package:flutter/src/services/asset_manifest.dart'; void main() { AssetManifest.loadFromAssetBundle(Object()); }",
     );
     final file = File(p.join(workspace.path, '.dart_tool/package_config.json'));
     final config = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -582,18 +553,19 @@ void main() { print(Assets.images.used); print(FontFamily.usedFont); }
       "Unused font family 'DeadFont'.",
     });
     expect(result.analysisWarnings.single, contains('Asset manifest consumer'));
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/assetmanifest_api_is_recognized_by_resolved_library',
       'lib/main.dart',
-      'class AssetManifest { static void loadFromAssetBundle(Object bundle) {} } void main() { AssetManifest.loadFromAssetBundle(Object()); }',
+      variant: 'edit_2',
     );
     expect((await analyze()).findings, hasLength(5));
   });
 
   test('font-manifest enumeration retains all fonts with a warning', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/font_manifest_enumeration_retains_all_fonts_with_a',
       'lib/main.dart',
-      "void main() { print('FontManifest.json'); }",
     );
     final result = await analyze();
     expect(
@@ -609,9 +581,9 @@ void main() { print(Assets.images.used); print(FontFamily.usedFont); }
     'asset-manifest enumeration retains assets without retaining fonts',
     () async {
       setup();
-      workspace.write(
+      workspace.copyFixture(
+        'runner/unused_asset/asset_manifest_enumeration_retains_assets_without',
         'lib/main.dart',
-        "void main() { print('AssetManifest.bin'); }",
       );
       final result = await analyze();
       expect(unused(result), {
@@ -640,9 +612,9 @@ void main() { print(Assets.images.used); print(FontFamily.usedFont); }
       );
       addTearDown(external.dispose);
       external.write('pubspec.yaml', 'name: manifest_reader');
-      external.write(
+      external.copyFixture(
+        'runner/unused_asset/external_font_manifest_consumer_mode/external',
         'lib/reader.dart',
-        "import 'src/fonts.dart'; class Reader { void run() => loadFonts(); }",
       );
       external.write('lib/src/fonts.dart', switch (mode) {
         'comment' => "// 'FontManifest.json'\nvoid loadFonts() {}",
@@ -697,16 +669,19 @@ flutter:
 ''');
       workspace.write('fonts/regular.ttf', 'font');
       workspace.write('fonts/bold.ttf', 'font');
-      workspace.write('lib/main.dart', "void main() { print('Example'); }");
+      workspace.copyFixture(
+        'runner/unused_asset/a_used_font_retains_its_faces_also_registered_as_general',
+        'lib/main.dart',
+      );
       expect((await analyze()).findings, isEmpty);
     },
   );
 
   test('primitive const values do not hide unrelated images', () async {
     setup();
-    workspace.write(
+    workspace.copyFixture(
+      'runner/unused_asset/primitive_const_values_do_not_hide_unrelated_images',
       'lib/main.dart',
-      'const values = [1, 2, 3]; void main() { print(values); }',
     );
     expect((await analyze()).findings, hasLength(5));
   });
@@ -728,7 +703,10 @@ flutter:
       Directory(
         p.join(workspace.path, 'assets/empty'),
       ).createSync(recursive: true);
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_asset/only_density_images_nested_registration_duplicates_and',
+        'lib/main.dart',
+      );
       expect(unused(await analyze()), {
         "Unused asset 'assets/only.png'.",
         "Unused asset 'assets/images/logo.png'.",
@@ -757,7 +735,10 @@ flutter:
         'pubspec.yaml',
         'name: runner_fixture\nflutter:\n$invalid\n',
       );
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_asset/invalid_asset_font_schema_fails_closed_invalid',
+        'lib/main.dart',
+      );
       expect(analyze(), throwsA(isA<ResolvedAnalysisException>()));
       expect((await analyze(rules: {RuleId.unusedFile})).findings, isEmpty);
     });
@@ -779,7 +760,10 @@ flutter:
         'pubspec.yaml',
         'name: runner_fixture\nflutter:\n  assets: [42]\n',
       );
-      workspace.write('lib/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/unused_asset/malformed_asset_declarations_fail_closed_only_when_rule',
+        'lib/main.dart',
+      );
       expect(analyze(), throwsA(isA<ResolvedAnalysisException>()));
       expect((await analyze(rules: {RuleId.unusedFile})).findings, isEmpty);
     },

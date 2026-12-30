@@ -13,44 +13,13 @@ void main() {
     workspace.writePubspec();
     // A resolved dependency fixture, not a name-based annotation exemption.
     workspace.write('vendor/drift/pubspec.yaml', 'name: drift\n');
-    workspace.write('vendor/drift/lib/drift.dart', '''
-abstract class Table {}
-class Column<T> {}
-class ColumnBuilder<T> {}
-typedef TextColumn = Column<String>;
-''');
-    workspace.write('lib/schema.dart', '''
-import 'package:drift/drift.dart';
-
-TextColumn columnFactory() => TextColumn();
-class BaseMessages extends Table {
-  TextColumn get inherited => columnFactory();
-}
-mixin ExtraColumns {
-  TextColumn get mixed => columnFactory();
-}
-class Messages extends BaseMessages with ExtraColumns {
-  TextColumn get message => columnFactory();
-  late final ColumnBuilder<String> lateColumn = ColumnBuilder<String>();
-  static final TextColumn staticColumn = TextColumn();
-  String get unrelated => 'unused';
-}
-class UnusedTable extends Table {
-  TextColumn get unusedColumn => TextColumn();
-}
-''');
-    workspace.write('lib/homonym.dart', '''
-class Table {}
-class Column<T> {}
-class Unrelated extends Table {
-  Column<String> get message => Column<String>();
-}
-''');
-    workspace.write('bin/main.dart', '''
-import '../lib/schema.dart';
-import '../lib/homonym.dart';
-void main() { print(Messages()); print(Unrelated()); }
-''');
+    workspace.copyFixture(
+      'runner/drift_schema/setup',
+      'vendor/drift/lib/drift.dart',
+    );
+    workspace.copyFixture('runner/drift_schema/setup', 'lib/schema.dart');
+    workspace.copyFixture('runner/drift_schema/setup', 'lib/homonym.dart');
+    workspace.copyFixture('runner/drift_schema/setup', 'bin/main.dart');
   });
 
   tearDown(() => workspace.dispose());
@@ -96,14 +65,10 @@ void main() { print(Messages()); print(Unrelated()); }
   });
 
   test('generated overrides do not hide the original schema input', () async {
-    workspace.write('lib/schema.g.dart', '''
-import 'schema.dart';
-import 'package:drift/drift.dart';
-class GeneratedMessages extends Messages {
-  @override
-  TextColumn get message => TextColumn();
-}
-''');
+    workspace.copyFixture(
+      'runner/drift_schema/generated_overrides_do_not_hide_the_original_schema',
+      'lib/schema.g.dart',
+    );
     expect(await findings(), isNot(contains(contains("'Messages.message'"))));
   });
 }

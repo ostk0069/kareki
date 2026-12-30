@@ -322,27 +322,24 @@ ${name == 'app' ? 'dependencies:\n  alpha:\n    path: ../alpha\n  beta:\n    pat
         );
       }
     }
-    workspace.write(
+    workspace.copyFixture(
+      'resolved_analysis/probe/workspace_setup',
       'packages/alpha/lib/api.dart',
-      "export 'src/model.dart';\n",
     );
     workspace.write('packages/alpha/lib/src/model.dart', _alpha);
-    workspace.write('packages/alpha/lib/src/model_part.dart', '''
-part of 'model.dart';
-String partValue() => 'part';
-''');
-    workspace.write('packages/beta/lib/api.dart', '''
-class Store {
-  void save() {}
-}
-void save() {}
-''');
+    workspace.copyFixture(
+      'resolved_analysis/probe/workspace_setup',
+      'packages/alpha/lib/src/model_part.dart',
+    );
+    workspace.copyFixture(
+      'resolved_analysis/probe/workspace_setup',
+      'packages/beta/lib/api.dart',
+    );
     workspace.write('packages/app/bin/main.dart', _app);
-    workspace.write('packages/app/lib/client.g.dart', '''
-// GENERATED CODE - DO NOT MODIFY BY HAND
-import 'package:alpha/api.dart';
-void generatedCall(Store store) => store.save();
-''');
+    workspace.copyFixture(
+      'resolved_analysis/probe/workspace_setup',
+      'packages/app/lib/client.g.dart',
+    );
   }
 
   final bool sharedConfig;

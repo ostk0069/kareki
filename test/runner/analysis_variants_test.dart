@@ -13,15 +13,8 @@ void main() {
 exclude:
   parameter_names: [option]
 ''');
-    workspace.write('lib/api.dart', '''
-// kareki: ignore_for_file=unused_element
-void dead() {}
-void used({int option = 0}) { print(option); }
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-void main() { used(); }
-''');
+    workspace.copyFixture('runner/analysis_variants/setup', 'lib/api.dart');
+    workspace.copyFixture('runner/analysis_variants/setup', 'bin/main.dart');
     config = KarekiConfig.load(workspace.path);
   });
   tearDown(() => workspace.dispose());
@@ -57,28 +50,28 @@ void main() { used(); }
     expect(batch[2].findings.single.message, contains("'dead'"));
   });
 
-  test(
-    'a later invocation sees source edits and resolution failures',
-    () async {
-      final runner = KarekiRunner();
-      final request = RunRequest(
-        rootPath: workspace.path,
-        config: config,
-        disregardParameterNameExcludes: true,
-      );
-      expect((await runner.analyze(request)).findings, hasLength(1));
-      workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-void main() { used(option: 1); }
-''');
-      expect((await runner.analyze(request)).findings, isEmpty);
-      workspace.write('lib/broken.dart', 'MissingType value = MissingType();');
-      await expectLater(
-        runner.analyzeVariants([request, request]),
-        throwsA(isA<ResolvedAnalysisException>()),
-      );
-    },
-  );
+  test('a later invocation sees source edits and resolution failures', () async {
+    final runner = KarekiRunner();
+    final request = RunRequest(
+      rootPath: workspace.path,
+      config: config,
+      disregardParameterNameExcludes: true,
+    );
+    expect((await runner.analyze(request)).findings, hasLength(1));
+    workspace.copyFixture(
+      'runner/analysis_variants/a_later_invocation_sees_source_edits_and_resolution',
+      'bin/main.dart',
+    );
+    expect((await runner.analyze(request)).findings, isEmpty);
+    workspace.copyFixture(
+      'runner/analysis_variants/a_later_invocation_sees_source_edits_and_resolution',
+      'lib/broken.dart',
+    );
+    await expectLater(
+      runner.analyzeVariants([request, request]),
+      throwsA(isA<ResolvedAnalysisException>()),
+    );
+  });
 
   test('empty batches and graph-free reporting variants', () async {
     final runner = KarekiRunner();

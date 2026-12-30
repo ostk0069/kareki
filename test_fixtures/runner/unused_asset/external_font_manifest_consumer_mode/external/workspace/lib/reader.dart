@@ -1,0 +1,1 @@
+import 'src/fonts.dart'; class Reader { void run() => loadFonts(); }

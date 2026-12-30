@@ -52,42 +52,14 @@ resolution: workspace
   tearDown(() => workspace.dispose());
 
   test('Dart 3.10-3.12 syntax keeps used APIs reachable', () async {
-    workspace.write('app/lib/api.dart', '''
-class Client {
-  final String? endpoint;
-  Client.named({String? endpoint}) : endpoint = endpoint;
-}
-
-Client buildClient() => .named(endpoint: 'localhost');
-
-class Connection {
-  final String? host;
-  Connection({String? host}) : host = host;
-}
-
-Connection buildConnection() => .new(host: 'localhost');
-
-extension type UserId(int value) {
-  String format() => value.toString();
-}
-
-extension type DeadId(int value) {}
-
-class Point {
-  final int _x;
-  Point({required this._x});
-}
-''');
-    workspace.write('app/bin/main.dart', '''
-import 'package:app/api.dart';
-
-void main() {
-  print(buildClient());
-  print(buildConnection());
-  print(UserId(1).format());
-  print(Point(x: 1));
-}
-''');
+    workspace.copyFixture(
+      'runner/language_compatibility/dart_3_10_3_12_syntax_keeps_used_apis_reachable',
+      'app/lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/language_compatibility/dart_3_10_3_12_syntax_keeps_used_apis_reachable',
+      'app/bin/main.dart',
+    );
 
     // Private named formals are a Dart 3.12 language feature. Earlier runtimes
     // still exercise dot shorthand and extension types with the equivalent

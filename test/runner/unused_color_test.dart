@@ -69,42 +69,31 @@ abstract final class $className {
   List<FlutterAsset> load() =>
       FlutterAsset.load(workspace.path, 'runner_fixture');
 
-  test(
-    'color identity, aliases, accent members and XML source spans',
-    () async {
-      setup();
-      workspace.write('lib/main.dart', '''
-import 'gen/colors.gen.dart' as palette;
-const alias = palette.ColorName.usedColor;
-void main() {
-  print(alias);
-  print(palette.ColorName.brandAccent);
-  print(palette.ColorName.accentOnlyAccent);
-  print('dead_color');
-  print('#123456');
-  // palette.ColorName.deadColor
-}
-''');
-      final result = await analyze();
-      expect(messages(result), {"Unused color 'dead_color'."});
-      final finding = result.findings.single;
-      expect(finding.filePath, p.join(workspace.path, 'colors.xml'));
-      expect(finding.line, 5);
-      expect(finding.column, 3);
-      expect(finding.length, '<color name="dead_color">'.length);
-      expect(finding.stableId, endsWith('|color:dead_color'));
-      expect(result.analysisWarnings, isEmpty);
-    },
-  );
+  test('color identity, aliases, accent members and XML source spans', () async {
+    setup();
+    workspace.copyFixture(
+      'runner/unused_color/color_identity_aliases_accent_members_and_xml_source',
+      'lib/main.dart',
+    );
+    final result = await analyze();
+    expect(messages(result), {"Unused color 'dead_color'."});
+    final finding = result.findings.single;
+    expect(finding.filePath, p.join(workspace.path, 'colors.xml'));
+    expect(finding.line, 5);
+    expect(finding.column, 3);
+    expect(finding.length, '<color name="dead_color">'.length);
+    expect(finding.stableId, endsWith('|color:dead_color'));
+    expect(result.analysisWarnings, isEmpty);
+  });
 
   test(
     'material base alone retains both generated members of its XML color',
     () async {
       setup();
-      workspace.write('lib/main.dart', '''
-import 'gen/colors.gen.dart';
-void main() { print(ColorName.brand); }
-''');
+      workspace.copyFixture(
+        'runner/unused_color/material_base_alone_retains_both_generated_members_of',
+        'lib/main.dart',
+      );
       expect(messages(await analyze()), {
         "Unused color 'used_color'.",
         "Unused color 'dead_color'.",
@@ -115,41 +104,34 @@ void main() { print(ColorName.brand); }
 
   test('imports and class references alone do not retain colors', () async {
     setup();
-    workspace.write('lib/main.dart', '''
-import 'gen/colors.gen.dart';
-void main() { print(ColorName); print('AssetManifest.json'); }
-''');
+    workspace.copyFixture(
+      'runner/unused_color/imports_and_class_references_alone_do_not_retain_colors',
+      'lib/main.dart',
+    );
     expect((await analyze()).findings, hasLength(4));
     expect(NonDartAssetUsage.collect(workspace.path, load()), isEmpty);
   });
 
-  test(
-    'reexports and cross-package references preserve source identity',
-    () async {
-      workspace.write(
-        'pubspec.yaml',
-        'name: root\nworkspace: [app, palette]\n',
-      );
-      setup(prefix: 'palette/', name: 'palette', className: 'MyColors');
-      setup(prefix: 'app/', name: 'app');
-      workspace.write(
-        'app/lib/palette.dart',
-        "export 'package:palette/gen/colors.gen.dart';\n",
-      );
-      workspace.write('app/lib/main.dart', '''
-import 'palette.dart';
-import 'gen/colors.gen.dart';
-void main() { print(MyColors.usedColor); print(ColorName.deadColor); }
-''');
-      final result = await analyze(packages: {'palette'});
-      expect(messages(result), {
-        "Unused color 'dead_color'.",
-        "Unused color 'brand'.",
-        "Unused color 'accent_only'.",
-      });
-      expect(result.findings.every((f) => f.packageName == 'palette'), isTrue);
-    },
-  );
+  test('reexports and cross-package references preserve source identity', () async {
+    workspace.write('pubspec.yaml', 'name: root\nworkspace: [app, palette]\n');
+    setup(prefix: 'palette/', name: 'palette', className: 'MyColors');
+    setup(prefix: 'app/', name: 'app');
+    workspace.copyFixture(
+      'runner/unused_color/reexports_and_cross_package_references_preserve_source',
+      'app/lib/palette.dart',
+    );
+    workspace.copyFixture(
+      'runner/unused_color/reexports_and_cross_package_references_preserve_source',
+      'app/lib/main.dart',
+    );
+    final result = await analyze(packages: {'palette'});
+    expect(messages(result), {
+      "Unused color 'dead_color'.",
+      "Unused color 'brand'.",
+      "Unused color 'accent_only'.",
+    });
+    expect(result.findings.every((f) => f.packageName == 'palette'), isTrue);
+  });
 
   test(
     'build.yaml deep overrides, custom output outside lib and old headers',
@@ -181,39 +163,42 @@ targets:
           '',
         ),
       );
-      workspace.write('bin/main.dart', '''
-import '../generated/colors.gen.dart';
-void main() { print(CustomColors.usedColor); }
-''');
+      workspace.copyFixture(
+        'runner/unused_color/build_yaml_deep_overrides_custom_output_outside_lib_and',
+        'bin/main.dart',
+      );
       expect((await analyze()).findings, hasLength(3));
     },
   );
 
-  test(
-    'missing output, wrong class and stale member API fail closed',
-    () async {
-      setup();
-      workspace.write('lib/main.dart', 'void main() {}\n');
-      final output = File(p.join(workspace.path, 'lib/gen/colors.gen.dart'));
-      final content = output.readAsStringSync();
-      output.deleteSync();
-      await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
-      output.writeAsStringSync(
-        content.replaceAll('class ColorName', 'class WrongName'),
-      );
-      await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
-      output.writeAsStringSync(content.replaceAll('deadColor', 'oldColor'));
-      await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
-      output.writeAsStringSync(
-        content.replaceAll('static const deadColor', 'static final deadColor'),
-      );
-      await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
-    },
-  );
+  test('missing output, wrong class and stale member API fail closed', () async {
+    setup();
+    workspace.copyFixture(
+      'runner/unused_color/missing_output_wrong_class_and_stale_member_api_fail',
+      'lib/main.dart',
+    );
+    final output = File(p.join(workspace.path, 'lib/gen/colors.gen.dart'));
+    final content = output.readAsStringSync();
+    output.deleteSync();
+    await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
+    output.writeAsStringSync(
+      content.replaceAll('class ColorName', 'class WrongName'),
+    );
+    await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
+    output.writeAsStringSync(content.replaceAll('deadColor', 'oldColor'));
+    await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
+    output.writeAsStringSync(
+      content.replaceAll('static const deadColor', 'static final deadColor'),
+    );
+    await expectLater(analyze(), throwsA(isA<ResolvedAnalysisException>()));
+  });
 
   test('XML exclusions and names use the original resource', () async {
     setup();
-    workspace.write('lib/main.dart', 'void main() {}\n');
+    workspace.copyFixture(
+      'runner/unused_color/xml_exclusions_and_names_use_the_original_resource',
+      'lib/main.dart',
+    );
     workspace.write('kareki-config.yaml', '''
 exclude:
   names: [used_color, brand, accent_only]
@@ -230,7 +215,10 @@ name: runner_fixture
 flutter_gen:
   colors: {enabled: false, inputs: [missing.xml]}
 ''');
-    workspace.write('lib/main.dart', 'void main() {}\n');
+    workspace.copyFixture(
+      'runner/unused_color/disabled_colors_and_empty_config_need_no_generated',
+      'lib/main.dart',
+    );
     expect((await analyze()).findings, isEmpty);
     for (final config in ['{}', '{colors: {}}', '{colors: {inputs: []}}']) {
       workspace.write(

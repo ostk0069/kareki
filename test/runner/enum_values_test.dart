@@ -36,7 +36,7 @@ void main() {
   setUp(() {
     workspace = TestWorkspace.create('kareki_enum_values_');
     workspace.writePubspec(name: 'app');
-    workspace.write('lib/api.dart', 'enum Status { active, inactive }\n');
+    workspace.copyFixture('runner/enum_values/setup', 'lib/api.dart');
     mainBody('print(Status.active);');
   });
   tearDown(() => workspace.dispose());
@@ -93,10 +93,10 @@ void main() {
   });
 
   test('dead direct and values references do not rescue values', () async {
-    workspace.write('lib/api.dart', '''
-enum Status { active, inactive }
-void dead() { print(Status.inactive); print(Status.values); }
-''');
+    workspace.copyFixture(
+      'runner/enum_values/dead_direct_and_values_references_do_not_rescue_values',
+      'lib/api.dart',
+    );
     expect(
       unused(await analyze()),
       unorderedEquals([
@@ -107,12 +107,14 @@ void dead() { print(Status.inactive); print(Status.values); }
   });
 
   test('same-named enums and unrelated values fields stay separate', () async {
-    workspace.write('lib/other.dart', 'enum Status { active, inactive }\n');
-    workspace.write('lib/api.dart', '''
-export 'other.dart' hide Status;
-enum Status { active, inactive }
-class Other { static const values = [1, 2]; }
-''');
+    workspace.copyFixture(
+      'runner/enum_values/same_named_enums_and_unrelated_values_fields_stay',
+      'lib/other.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/same_named_enums_and_unrelated_values_fields_stay',
+      'lib/api.dart',
+    );
     mainBody('print(Status.active); print(Other.values);');
     final result = await analyze();
     final values = result.findings.where(
@@ -123,10 +125,10 @@ class Other { static const values = [1, 2]; }
   });
 
   test('private enums and private values are reported', () async {
-    workspace.write('lib/api.dart', '''
-enum Status { active, _hidden }
-enum _Private { active, inactive }
-''');
+    workspace.copyFixture(
+      'runner/enum_values/private_enums_and_private_values_are_reported',
+      'lib/api.dart',
+    );
     expect(
       unused(await analyze()),
       unorderedEquals([
@@ -141,15 +143,10 @@ enum _Private { active, inactive }
   test(
     'enhanced enum values retain constructors and argument dependencies',
     () async {
-      workspace.write('lib/api.dart', '''
-const usedCode = 1;
-const deadCode = 2;
-enum Status {
-  active.named(usedCode), inactive.named(deadCode);
-  const Status.named(this.code);
-  final int code;
-}
-''');
+      workspace.copyFixture(
+        'runner/enum_values/enhanced_enum_values_retain_constructors_and_argument',
+        'lib/api.dart',
+      );
       mainBody('print(Status.active.code);');
       expect(
         unused(await analyze()),
@@ -162,15 +159,21 @@ enum Status {
   );
 
   test('part and prefixed re-export references resolve exactly', () async {
-    workspace.write('lib/api.dart', "export 'types.dart';\n");
-    workspace.write('lib/types.dart', "part 'status.dart';\n");
-    workspace.write(
-      'lib/status.dart',
-      "part of 'types.dart';\nenum Status { active, inactive }\n",
+    workspace.copyFixture(
+      'runner/enum_values/part_and_prefixed_re_export_references_resolve_exactly',
+      'lib/api.dart',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/part_and_prefixed_re_export_references_resolve_exactly',
+      'lib/types.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/part_and_prefixed_re_export_references_resolve_exactly',
+      'lib/status.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/part_and_prefixed_re_export_references_resolve_exactly',
       'bin/main.dart',
-      "import 'package:app/api.dart' as api;\nvoid main() => print(api.Status.active);\n",
     );
     expect(unused(await analyze()), [
       "Unused public enum value 'Status.inactive'.",
@@ -178,10 +181,13 @@ enum Status {
   });
 
   test('test-only values are reported separately from unused values', () async {
-    workspace.write('lib/api.dart', 'enum Status { active, tested, unused }\n');
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/test_only_values_are_reported_separately_from_unused',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/test_only_values_are_reported_separately_from_unused',
       'test/status_test.dart',
-      "import 'package:app/api.dart';\nvoid main() => print(Status.tested);\n",
     );
     final result = await analyze();
     expect(unused(result), ["Unused public enum value 'Status.unused'."]);
@@ -194,9 +200,9 @@ enum Status {
   });
 
   test('generated sources retain the exact values they reference', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/generated_sources_retain_the_exact_values_they_reference',
       'lib/use.g.dart',
-      "import 'api.dart';\nvoid generated() => print(Status.inactive);\n",
     );
     expect(unused(await analyze()), isEmpty);
   });
@@ -206,11 +212,10 @@ enum Status {
       'kareki-config.yaml',
       'keep_alive_annotations:\n  custom:\n    - _Keep\n',
     );
-    workspace.write('lib/api.dart', '''
-class _Keep { const _Keep(); }
-@_Keep()
-enum Status { active, inactive }
-''');
+    workspace.copyFixture(
+      'runner/enum_values/keep_alive_annotations_on_an_enum_protect_its_values',
+      'lib/api.dart',
+    );
     expect(unused(await analyze()), isEmpty);
   });
 
@@ -219,10 +224,10 @@ enum Status { active, inactive }
       'kareki-config.yaml',
       'keep_alive_annotations:\n  custom:\n    - _Keep\n',
     );
-    workspace.write('lib/api.dart', '''
-class _Keep { const _Keep(); }
-enum Status { @_Keep() active, inactive }
-''');
+    workspace.copyFixture(
+      'runner/enum_values/value_annotation_does_not_keep_sibling_values_alive',
+      'lib/api.dart',
+    );
     mainBody('Status? value; print(value);');
     expect(unused(await analyze()), [
       "Unused public enum value 'Status.inactive'.",
@@ -246,15 +251,10 @@ enum Status { @_Keep() active, inactive }
   }
 
   test('line suppression and name exclusions apply to values', () async {
-    workspace.write('lib/api.dart', '''
-enum Status {
-  active,
-  // kareki: ignore=unused_element
-  ignored,
-  excluded,
-  inactive,
-}
-''');
+    workspace.copyFixture(
+      'runner/enum_values/line_suppression_and_name_exclusions_apply_to_values',
+      'lib/api.dart',
+    );
     workspace.write(
       'kareki-config.yaml',
       'exclude:\n  names:\n    - excluded\n',
@@ -277,9 +277,9 @@ enum Status {
     final original = (await analyze()).findings;
     final baselinePath = '${workspace.path}/baseline.json';
     Baseline.write(baselinePath, original, rootPath: workspace.path);
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/stable_ids_survive_line_shifts_and_baseline',
       'lib/api.dart',
-      '\n\n// moved\nenum Status { active, inactive }\n',
     );
     final moved = (await analyze()).findings.single;
     expect(moved.line, 4);
@@ -307,30 +307,32 @@ workspace:
       'app/pubspec.yaml',
       'name: app\nresolution: workspace\nenvironment:\n  sdk: ">=3.10.0 <4.0.0"\ndependencies:\n  models: any\n',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/cross_package_references_survive_reporting_filters',
       'models/lib/api.dart',
-      'enum Status { active, inactive }\n',
     );
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/cross_package_references_survive_reporting_filters',
       'app/bin/main.dart',
-      "import 'package:models/api.dart';\nvoid main() => print(Status.active);\n",
     );
-    workspace.write('lib/api.dart', '');
-    workspace.write('bin/main.dart', 'void main() {}\n');
+    workspace.copyFixture(
+      'runner/enum_values/cross_package_references_survive_reporting_filters',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/cross_package_references_survive_reporting_filters',
+      'bin/main.dart',
+    );
     final result = await analyze(packages: {'models'});
     expect(unused(result), ["Unused public enum value 'Status.inactive'."]);
     expect(result.findings.single.packageName, 'models');
   });
 
   test('doctor distinguishes effective and stale value suppressions', () async {
-    workspace.write('lib/api.dart', '''
-enum Status {
-  // kareki: ignore=unused_element
-  active,
-  // kareki: ignore=inactive
-  inactive,
-}
-''');
+    workspace.copyFixture(
+      'runner/enum_values/doctor_distinguishes_effective_and_stale_value',
+      'lib/api.dart',
+    );
     final result = await DoctorRunner().analyze(
       DoctorRequest(
         rootPath: workspace.path,
@@ -344,10 +346,13 @@ enum Status {
   });
 
   test('values used only by tests retain all values as test-only', () async {
-    workspace.write('bin/main.dart', 'void main() {}\n');
-    workspace.write(
+    workspace.copyFixture(
+      'runner/enum_values/values_used_only_by_tests_retain_all_values_as_test_only',
+      'bin/main.dart',
+    );
+    workspace.copyFixture(
+      'runner/enum_values/values_used_only_by_tests_retain_all_values_as_test_only',
       'test/status_test.dart',
-      "import 'package:app/api.dart';\nvoid main() => print(Status.values);\n",
     );
     final result = await analyze();
     expect(unused(result), isEmpty);
@@ -364,7 +369,10 @@ enum Status {
   test(
     'unused enums and values follow the existing member reporting policy',
     () async {
-      workspace.write('bin/main.dart', 'void main() {}\n');
+      workspace.copyFixture(
+        'runner/enum_values/unused_enums_and_values_follow_the_existing_member',
+        'bin/main.dart',
+      );
       expect(
         unused(await analyze()),
         unorderedEquals([

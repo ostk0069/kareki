@@ -72,13 +72,10 @@ void main() {
   test(
     'runtime entry arguments are supplied but member homonyms are not',
     () async {
-      workspace.write('bin/main.dart', '''
-void main([List<String> arguments = const []]) {
-  print(arguments);
-  Member().main();
-}
-class Member { void main([List<String> unused = const []]) {} }
-''');
+      workspace.copyFixture(
+        'runner/resolved_arguments/runtime_entry_arguments_are_supplied_but_member_homonyms',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
       expect(messages(result), isNot(contains(contains("'arguments'"))));
@@ -88,7 +85,10 @@ class Member { void main([List<String> unused = const []]) {} }
   );
 
   test('named main parameters are not treated as runtime arguments', () async {
-    workspace.write('bin/main.dart', 'void main({String? argument}) {}');
+    workspace.copyFixture(
+      'runner/resolved_arguments/named_main_parameters_are_not_treated_as_runtime',
+      'bin/main.dart',
+    );
     expect(messages(await analyze()), contains(contains("'argument'")));
   });
 
@@ -415,9 +415,9 @@ class Child extends Base { Child(super.requiredValue, [super.renamed]); }
         unorderedEquals([contains("'extra' of 'Base()'")]),
       );
       expect(result.analysisWarnings, isEmpty);
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/positional_super_formals_retain_positions_and_inherited',
         'bin/main.dart',
-        "import 'package:app/api.dart'; void main() { Child(0, 3); }",
       );
       result = await analyze();
       expect(
@@ -445,13 +445,10 @@ final n = named; n(); final p = positional; p(0);
       expect(result.findings, isEmpty);
       expect(result.analysisWarnings, isEmpty);
       // A partially proven callable still protects its remaining parameters.
-      workspace.write('bin/main.dart', '''
-import 'package:app/api.dart';
-void main() {
-  named(a: 1); positional(0, 1);
-  final n = named; n(); final p = positional; p(0);
-}
-''');
+      workspace.copyFixture(
+        'runner/resolved_arguments/known_named_and_positional_usage_settles_unused_argument',
+        'bin/main.dart',
+      );
       final partial = await analyze();
       expect(partial.findings, isEmpty);
       expect(partial.analysisWarnings, hasLength(2));
@@ -562,15 +559,14 @@ void target({int? value}) { print(value); }
 void hidden({int? value}) { print(value); }
 void callback({int? value}) { print(value); }
 ''', 'target(); final fn = callback; fn(value: 1);');
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/show_and_hide_do_not_escape_functions_while_actual_tear',
         'lib/export.dart',
-        "export 'api.dart' show target, callback;\nexport 'api.dart' hide hidden;\n",
       );
-      workspace.write('bin/main.dart', '''
-import 'package:app/export.dart' show target, callback;
-import 'package:app/api.dart' hide hidden;
-void main() { target(); final fn = callback; fn(value: 1); }
-''');
+      workspace.copyFixture(
+        'runner/resolved_arguments/show_and_hide_do_not_escape_functions_while_actual_tear',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(
         messages(result),
@@ -684,17 +680,17 @@ void save({int? value}) { print(value); }
         "part 'piece.dart';\nvoid save({int? value}) { print(value); }\nextension Ext on String { void send({int? value}) { print(value); } }",
         "'a'.send(value: 1);",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
         'lib/piece.dart',
-        "part of 'api.dart';\nvoid fromPart({int? value}) { print(value); }",
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
         'lib/other.dart',
-        'void save({int? value}) { print(value); }',
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/prefixes_parts_extensions_and_generated_callers_do_not',
         'lib/client.g.dart',
-        "import 'api.dart' as a;\nvoid generated() { a.save(value: 1); a.fromPart(value: 1); }",
       );
       final result = await analyze();
       expect(result.findings.single.filePath, endsWith('other.dart'));
@@ -779,13 +775,13 @@ class B { void save({int? value}) { print(value); } }
         "export 'stub.dart' if (dart.library.html) 'web.dart';",
         'save(value: 1);',
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/conditional_alternatives_never_suggest_removing_platform',
         'lib/stub.dart',
-        'void save({int? value}) { print(value); }',
       );
-      workspace.write(
+      workspace.copyFixture(
+        'runner/resolved_arguments/conditional_alternatives_never_suggest_removing_platform',
         'lib/web.dart',
-        'void save({int? value}) { print(value); }',
       );
       expect((await analyze()).findings, isEmpty);
     },
@@ -820,13 +816,10 @@ class B { void save({int? value}) { print(value); } }
       result = await DoctorRunner().analyze(doctorRequest());
       expect(result.findings.map((f) => f.subject), ['nonexistent']);
       workspace.write('kareki-config.yaml', '');
-      workspace.write('lib/api.dart', '''
-class A { void save({int? value}) { print(value); } }
-class B {
-  // kareki: ignore=unused_parameter_optional
-  void save({int? value}) { print(value); }
-}
-''');
+      workspace.copyFixture(
+        'runner/resolved_arguments/doctor_uses_resolved_findings_for_parameter_exclusions',
+        'lib/api.dart',
+      );
       expect((await DoctorRunner().analyze(doctorRequest())).findings, isEmpty);
     },
   );
@@ -916,7 +909,10 @@ class B {
         0,
       );
       workspace.write('baseline.json', 'do not change');
-      workspace.write('lib/broken.dart', 'MissingType broken = MissingType();');
+      workspace.copyFixture(
+        'runner/resolved_arguments/doctor_cli_rejects_removed_mode_options_and_incomplete',
+        'lib/broken.dart',
+      );
       expect(
         await runDoctor([
           '--root',

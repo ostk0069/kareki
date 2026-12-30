@@ -1,0 +1,1 @@
+import 'facade.dart'; void run() => platform();

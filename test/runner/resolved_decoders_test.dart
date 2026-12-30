@@ -66,10 +66,7 @@ dynamic saved;
 $extra
 Future<void> run() async { $body }
 ''');
-    workspace.write(
-      'bin/main.dart',
-      "import 'package:app/api.dart'; Future<void> main() => run();",
-    );
+    workspace.copyFixture('runner/resolved_decoders/analyze', 'bin/main.dart');
     return KarekiRunner().analyze(
       RunRequest(
         rootPath: workspace.path,
@@ -214,7 +211,10 @@ $jsoncBody
     expectProtected(await analyze(jsoncBody));
   });
   test('external model never hides a decoder owned by the workspace', () async {
-    workspace.write('lib/api.dart', "import 'package:jsonc/jsonc.dart';");
+    workspace.copyFixture(
+      'runner/resolved_decoders/external_model_never_hides_a_decoder_owned_by_the',
+      'lib/api.dart',
+    );
     final source = p.join(workspace.path, 'lib/api.dart');
     final collection = AnalysisContextCollection(includedPaths: [source]);
     try {
@@ -241,11 +241,14 @@ $jsoncBody
     }
   });
   test('same-name fake decoder is not a trusted implementation', () async {
-    dependencies.write('jsonc/lib/jsonc.dart', "export 'src/json.dart';");
-    dependencies.write('jsonc/lib/src/json.dart', '''
-class JsoncCodec { const JsoncCodec(); dynamic decode(String source) => null; }
-const jsonc = JsoncCodec();
-''');
+    dependencies.copyFixture(
+      'runner/resolved_decoders/same_name_fake_decoder_is_not_a_trusted_implementation/dependencies',
+      'jsonc/lib/jsonc.dart',
+    );
+    dependencies.copyFixture(
+      'runner/resolved_decoders/same_name_fake_decoder_is_not_a_trusted_implementation/dependencies',
+      'jsonc/lib/src/json.dart',
+    );
     packages.singleWhere((entry) => entry['name'] == 'jsonc')['rootUri'] =
         Uri.directory(p.join(dependencies.path, 'jsonc')).toString();
     configure();

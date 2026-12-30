@@ -1,0 +1,1 @@
+import 'stub.dart' if (dart.library.html) 'missing.dart'; void run() => platform();

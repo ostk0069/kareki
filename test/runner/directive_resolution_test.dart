@@ -16,53 +16,46 @@ void main() {
 
   tearDown(() => workspace.dispose());
 
-  test(
-    'conditional directives and parts do not produce false positives',
-    () async {
-      workspace.write('lib/api.dart', '''
-import 'stub.dart' if (dart.library.html) 'browser.dart';
-export 'package:meta/meta.dart'
-    if (dart.library.io) 'package:collection/collection.dart';
-part 'src/api_part.dart';
+  test('conditional directives and parts do not produce false positives', () async {
+    workspace.copyFixture(
+      'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      'lib/stub.dart',
+    );
+    workspace.copyFixture(
+      'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      'lib/browser.dart',
+    );
+    workspace.copyFixture(
+      'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      'lib/src/api_part.dart',
+    );
+    workspace.copyFixture(
+      'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      'bin/main.dart',
+    );
 
-String platformName() => platformNameImpl;
-''');
-      workspace.write('lib/stub.dart', '''
-const platformNameImpl = 'stub';
-''');
-      workspace.write('lib/browser.dart', '''
-const platformNameImpl = 'browser';
-''');
-      workspace.write('lib/src/api_part.dart', '''
-part of '../api.dart';
+    final result = await KarekiRunner().run(
+      RunRequest(
+        rootPath: workspace.path,
+        config: KarekiConfig.load(workspace.path),
+      ),
+    );
+    final unusedFiles = result.findings
+        .where((finding) => finding.ruleId == RuleId.unusedFile)
+        .map((finding) => p.basename(finding.filePath));
 
-String partValue() => 'part';
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-
-void main() => print(platformName());
-''');
-
-      final result = await KarekiRunner().run(
-        RunRequest(
-          rootPath: workspace.path,
-          config: KarekiConfig.load(workspace.path),
-        ),
-      );
-      final unusedFiles = result.findings
-          .where((finding) => finding.ruleId == RuleId.unusedFile)
-          .map((finding) => p.basename(finding.filePath));
-
-      expect(unusedFiles, isNot(contains('stub.dart')));
-      expect(unusedFiles, isNot(contains('browser.dart')));
-      expect(unusedFiles, isNot(contains('api_part.dart')));
-      expect(
-        result.findings.where(
-          (finding) => finding.ruleId == RuleId.unusedPubDependency,
-        ),
-        isEmpty,
-      );
-    },
-  );
+    expect(unusedFiles, isNot(contains('stub.dart')));
+    expect(unusedFiles, isNot(contains('browser.dart')));
+    expect(unusedFiles, isNot(contains('api_part.dart')));
+    expect(
+      result.findings.where(
+        (finding) => finding.ruleId == RuleId.unusedPubDependency,
+      ),
+      isEmpty,
+    );
+  });
 }

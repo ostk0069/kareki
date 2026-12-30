@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../support/cli_harness.dart';
 import '../support/test_workspace.dart';
 
 void main() {
@@ -17,24 +18,8 @@ void main() {
     if (tempRoot.existsSync()) tempRoot.deleteSync(recursive: true);
   });
 
-  Future<({int exitCode, String stdout, String stderr})> runDoctor(
-    List<String> args,
-  ) async {
-    // dart test runs with cwd = package root, so bin/kareki.dart resolves
-    // relative to it.
-    final entry = p.join(Directory.current.path, 'bin', 'kareki.dart');
-    final result = await Process.run('dart', [
-      'run',
-      entry,
-      'doctor',
-      ...args,
-    ], workingDirectory: tempRoot.path);
-    return (
-      exitCode: result.exitCode,
-      stdout: result.stdout as String,
-      stderr: result.stderr as String,
-    );
-  }
+  Future<CliResult> runDoctor(List<String> args) =>
+      runCliInProcess(['doctor', ...args], workingDirectory: tempRoot.path);
 
   void scaffoldMinimalApp({String? karekiConfig}) {
     File(p.join(tempRoot.path, 'pubspec.yaml')).writeAsStringSync(
@@ -89,6 +74,14 @@ void main() {
     );
     final r = await runDoctor(['--format', 'json']);
     expect(r.exitCode, 1);
+    final executable = await runCliProcess([
+      'doctor',
+      '--format',
+      'json',
+    ], workingDirectory: tempRoot.path);
+    expect(executable.exitCode, r.exitCode);
+    expect(executable.stderr, r.stderr);
+    expect(jsonDecode(executable.stdout), jsonDecode(r.stdout));
     final decoded = jsonDecode(r.stdout) as Map<String, dynamic>;
     expect(decoded['tool'], 'kareki-doctor');
     final findings = decoded['findings'] as List;

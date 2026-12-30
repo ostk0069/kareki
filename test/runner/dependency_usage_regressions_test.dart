@@ -8,7 +8,10 @@ void main() {
   setUp(() {
     workspace = TestWorkspace.create('kareki_dependency_usage_');
     workspace.writePubspec(name: 'app');
-    workspace.write('lib/main.dart', 'void main() {}');
+    workspace.copyFixture(
+      'runner/dependency_usage_regressions/setup',
+      'lib/main.dart',
+    );
   });
   tearDown(() => workspace.dispose());
 
@@ -24,24 +27,21 @@ void main() {
     return result.findings.map((finding) => finding.stableId).toList();
   }
 
-  test(
-    'build and link hooks retain only their imported dependencies',
-    () async {
-      workspace.writePubspec(
-        name: 'app',
-        dependencies: {'collection', 'path', 'unused'},
-      );
-      workspace.write('hook/build.dart', '''
-import 'package:collection/collection.dart';
-void main() { print(const ListEquality<int>()); }
-''');
-      workspace.write('hook/link.dart', '''
-import 'package:path/path.dart';
-void main() { print(join('a', 'b')); }
-''');
-      expect(await unused(), ['pubdep|app|unused']);
-    },
-  );
+  test('build and link hooks retain only their imported dependencies', () async {
+    workspace.writePubspec(
+      name: 'app',
+      dependencies: {'collection', 'path', 'unused'},
+    );
+    workspace.copyFixture(
+      'runner/dependency_usage_regressions/build_and_link_hooks_retain_only_their_imported',
+      'hook/build.dart',
+    );
+    workspace.copyFixture(
+      'runner/dependency_usage_regressions/build_and_link_hooks_retain_only_their_imported',
+      'hook/link.dart',
+    );
+    expect(await unused(), ['pubdep|app|unused']);
+  });
 
   for (final registered in [false, true]) {
     test('nested example ownership (registered: $registered)', () async {
@@ -61,10 +61,10 @@ ${registered ? 'resolution: workspace' : ''}
 dependencies:
   collection: any
 ''');
-      workspace.write('example/lib/main.dart', '''
-import 'package:collection/collection.dart';
-void main() { print(const ListEquality<int>()); }
-''');
+      workspace.copyFixture(
+        'runner/dependency_usage_regressions/nested_example_ownership_registered_registered',
+        'example/lib/main.dart',
+      );
       expect(await unused(), ['pubdep|app|collection']);
     });
   }
@@ -75,16 +75,10 @@ void main() { print(const ListEquality<int>()); }
       dependencies: {'collection', 'unused'},
       devDependencies: {'path', 'unused_dev'},
     );
-    workspace.write('lib/main.dart', '''
-/// @docImport 'package:collection/collection.dart';
-/// Documentation referencing [ListEquality].
-void main() {}
-class Example {
-  /// @docImport 'package:path/path.dart' as paths;
-  /// Documentation referencing [paths.join].
-  void method() {}
-}
-''');
+    workspace.copyFixture(
+      'runner/dependency_usage_regressions/documentation_imports_count_in_normal_and_strict_modes',
+      'lib/main.dart',
+    );
     expect(await unused(), ['pubdep|app|unused']);
     expect(await unused(strict: true), [
       'pubdep|app|unused',

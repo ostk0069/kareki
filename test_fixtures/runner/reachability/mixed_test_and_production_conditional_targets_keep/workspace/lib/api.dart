@@ -1,0 +1,1 @@
+export 'test/stub.dart' if (custom.flavor) 'other.dart';

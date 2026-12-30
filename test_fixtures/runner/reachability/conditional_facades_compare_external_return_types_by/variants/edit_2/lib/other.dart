@@ -1,0 +1,1 @@
+import 'package:dependency/different.dart'; Adapter create() => Adapter();

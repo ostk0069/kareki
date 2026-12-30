@@ -246,11 +246,10 @@ void main() {
 
   test('same-name external APIs are not granted trusted contracts', () async {
     workspace.write('external/fake/pubspec.yaml', 'name: fake\n');
-    workspace.write('external/fake/lib/fake.dart', '''
-void expect(Object? value, Object? matcher) {}
-Object get isNotNull => Object();
-class PostExpectation { void thenReturn(Object? value) {} }
-''');
+    workspace.copyFixture(
+      'runner/l10n_consumers/same_name_external_apis_are_not_granted_trusted',
+      'external/fake/lib/fake.dart',
+    );
     final config = File(
       p.join(workspace.path, '.dart_tool/package_config.json'),
     );

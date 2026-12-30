@@ -15,74 +15,72 @@ void main() {
 
   tearDown(() => workspace.dispose());
 
-  test(
-    'gen-l10n outputs are identified by configuration and ARB locales',
-    () async {
-      workspace.write('pubspec.yaml', '''
+  test('gen-l10n outputs are identified by configuration and ARB locales', () async {
+    workspace.write('pubspec.yaml', '''
 name: runner_fixture
 environment:
   sdk: '>=3.10.0 <4.0.0'
 flutter:
   generate: true
 ''');
-      workspace.write('l10n.yaml', '''
+    workspace.write('l10n.yaml', '''
 arb-dir: assets/translations
 output-dir: lib/generated/translations
 output-localization-file: messages.dart
 ''');
-      workspace.write('assets/translations/app_en.arb', '{"@@locale": "en"}');
-      workspace.write('lib/api.dart', '''
-class UsedByLocalization {}
-class TrulyUnused {}
-void configure({String? token}) => print(token);
-''');
-      workspace.write('lib/generated/translations/messages.dart', '''
-import '../../api.dart';
-abstract class AppLocalizations {}
-UsedByLocalization create({String? unused}) => UsedByLocalization();
-void setup() => configure(token: 'generated');
-''');
-      workspace.write(
-        'lib/generated/translations/messages_en.dart',
-        'class GeneratedEnglish {}',
-      );
-      workspace.write(
-        'lib/generated/translations/messages_manual.dart',
-        'class ManualHelper {}',
-      );
-      workspace.write('lib/other/messages.dart', 'class SameNameElsewhere {}');
-      workspace.write('bin/main.dart', 'void main() {}');
-      final result = await KarekiRunner().run(
-        RunRequest(
-          rootPath: workspace.path,
-          config: KarekiConfig.load(workspace.path),
-        ),
-      );
-      final messages = result.findings.map((f) => f.message);
-      expect(
-        messages,
-        containsAll([
-          contains("'TrulyUnused'"),
-          contains("'ManualHelper'"),
-          contains("'SameNameElsewhere'"),
-        ]),
-      );
-      expect(messages, isNot(contains(contains("'UsedByLocalization'"))));
-      expect(messages, isNot(contains(contains("'GeneratedEnglish'"))));
-      expect(
-        result.findings.where(
-          (f) => f.ruleId == RuleId.unusedParameterOptional,
-        ),
-        isEmpty,
-      );
-      expect(
-        result.findings.where(
-          (f) => f.filePath.endsWith('/translations/messages.dart'),
-        ),
-        isEmpty,
-      );
-    },
-  );
+    workspace.write('assets/translations/app_en.arb', '{"@@locale": "en"}');
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'lib/generated/translations/messages.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'lib/generated/translations/messages_en.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'lib/generated/translations/messages_manual.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'lib/other/messages.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/gen_l10n_outputs_are_identified_by_configuration_and_arb',
+      'bin/main.dart',
+    );
+    final result = await KarekiRunner().run(
+      RunRequest(
+        rootPath: workspace.path,
+        config: KarekiConfig.load(workspace.path),
+      ),
+    );
+    final messages = result.findings.map((f) => f.message);
+    expect(
+      messages,
+      containsAll([
+        contains("'TrulyUnused'"),
+        contains("'ManualHelper'"),
+        contains("'SameNameElsewhere'"),
+      ]),
+    );
+    expect(messages, isNot(contains(contains("'UsedByLocalization'"))));
+    expect(messages, isNot(contains(contains("'GeneratedEnglish'"))));
+    expect(
+      result.findings.where((f) => f.ruleId == RuleId.unusedParameterOptional),
+      isEmpty,
+    );
+    expect(
+      result.findings.where(
+        (f) => f.filePath.endsWith('/translations/messages.dart'),
+      ),
+      isEmpty,
+    );
+  });
 
   for (final sample in <(String, String)>[
     ('model.drift.dart', ''),
@@ -94,18 +92,20 @@ void setup() => configure(token: 'generated');
     ),
   ]) {
     test('recognizes ${sample.$1} and preserves outgoing references', () async {
-      workspace.write('lib/api.dart', '''
-class UsedByGenerator {}
-class TrulyUnused {}
-void configure({String? token}) => print(token);
-''');
+      workspace.copyFixture(
+        'runner/generated_code/recognizes_sample_1_and_preserves_outgoing_references',
+        'lib/api.dart',
+      );
       workspace.write('lib/${sample.$1}', '''
 ${sample.$2}
 import 'api.dart';
 UsedByGenerator create({String? unused}) => UsedByGenerator();
 void setup() => configure(token: 'generated');
 ''');
-      workspace.write('bin/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/generated_code/recognizes_sample_1_and_preserves_outgoing_references',
+        'bin/main.dart',
+      );
       final result = await KarekiRunner().run(
         RunRequest(
           rootPath: workspace.path,
@@ -131,11 +131,14 @@ void setup() => configure(token: 'generated');
   test(
     'a generic generated comment alone does not hide hand-written code',
     () async {
-      workspace.write('lib/manual.dart', '''
-// This file is automatically generated, so please do not edit it.
-class StillReported {}
-''');
-      workspace.write('bin/main.dart', 'void main() {}');
+      workspace.copyFixture(
+        'runner/generated_code/a_generic_generated_comment_alone_does_not_hide_hand',
+        'lib/manual.dart',
+      );
+      workspace.copyFixture(
+        'runner/generated_code/a_generic_generated_comment_alone_does_not_hide_hand',
+        'bin/main.dart',
+      );
       final result = await KarekiRunner().run(
         RunRequest(
           rootPath: workspace.path,
@@ -150,19 +153,18 @@ class StillReported {}
   );
 
   test('excluded code keeps the APIs it references alive', () async {
-    workspace.write('lib/api.dart', '''
-class KeptByGenerated {}
-class TrulyUnused {}
-
-void configure({String? token}) => print(token);
-''');
-    workspace.write('lib/model.g.dart', '''
-import 'api.dart';
-
-KeptByGenerated createModel() => KeptByGenerated();
-void configureGeneratedModel() => configure(token: 'generated');
-''');
-    workspace.write('bin/main.dart', 'void main() {}\n');
+    workspace.copyFixture(
+      'runner/generated_code/excluded_code_keeps_the_apis_it_references_alive',
+      'lib/api.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/excluded_code_keeps_the_apis_it_references_alive',
+      'lib/model.g.dart',
+    );
+    workspace.copyFixture(
+      'runner/generated_code/excluded_code_keeps_the_apis_it_references_alive',
+      'bin/main.dart',
+    );
 
     final result = await KarekiRunner().run(
       RunRequest(

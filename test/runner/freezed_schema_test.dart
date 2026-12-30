@@ -12,43 +12,18 @@ void main() {
       'vendor/freezed_annotation/pubspec.yaml',
       'name: freezed_annotation\n',
     );
-    workspace.write('vendor/freezed_annotation/lib/freezed_annotation.dart', '''
-class Freezed { const Freezed(); }
-const freezed = Freezed();
-''');
-    workspace.write('lib/model.dart', '''
-import 'package:freezed_annotation/freezed_annotation.dart';
-part 'model.freezed.dart';
-@freezed
-abstract class Model {
-  const factory Model.dynamic({String? token}) = GeneratedModel;
-  factory Model.manual() => const GeneratedModel();
-}
-@Freezed()
-abstract class Other { const factory Other.variant() = GeneratedOther; }
-class Freezed { const Freezed(); }
-@Freezed()
-abstract class Homonym { const factory Homonym.variant() = ManualTarget; }
-class ManualTarget implements Homonym { const ManualTarget(); }
-''');
+    workspace.copyFixture(
+      'runner/freezed_schema/setup',
+      'vendor/freezed_annotation/lib/freezed_annotation.dart',
+    );
+    workspace.copyFixture('runner/freezed_schema/setup', 'lib/model.dart');
     // Keep the real annotation explicitly prefixed in this same-name test.
-    workspace.write('lib/other.dart', '''
-import 'package:freezed_annotation/freezed_annotation.dart' as actual;
-@actual.Freezed()
-abstract class Prefixed { const factory Prefixed.variant() = Target; }
-class Target implements Prefixed { const Target(); }
-''');
-    workspace.write('lib/model.freezed.dart', '''
-part of 'model.dart';
-class GeneratedModel implements Model {
-  const GeneratedModel({String? token});
-}
-class GeneratedOther implements Other { const GeneratedOther(); }
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:app/model.dart';
-void main() { print(const GeneratedModel(token: 'provided')); print(const ManualTarget()); }
-''');
+    workspace.copyFixture('runner/freezed_schema/setup', 'lib/other.dart');
+    workspace.copyFixture(
+      'runner/freezed_schema/setup',
+      'lib/model.freezed.dart',
+    );
+    workspace.copyFixture('runner/freezed_schema/setup', 'bin/main.dart');
   });
   tearDown(() => workspace.dispose());
 
@@ -89,57 +64,22 @@ void main() { print(const GeneratedModel(token: 'provided')); print(const Manual
   test(
     'JSON generation switches follow annotation identity, shape and options',
     () async {
-      workspace.write(
+      workspace.copyFixture(
+        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
         'vendor/freezed_annotation/lib/freezed_annotation.dart',
-        '''
-class Freezed {
-  const Freezed({this.fromJson, this.toJson});
-  final bool? fromJson;
-  final bool? toJson;
-}
-const freezed = Freezed();
-''',
       );
-      workspace.write('lib/json.g.dart', "part of 'json.dart';\n");
-      workspace.write('lib/json.dart', '''
-import 'package:freezed_annotation/freezed_annotation.dart' as actual;
-part 'json.g.dart';
-@actual.freezed
-class JsonModel {
-  JsonModel();
-  factory JsonModel.fromJson(Map<String, dynamic> json) => JsonModel();
-}
-@actual.Freezed(fromJson: false, toJson: false)
-class Disabled {
-  Disabled();
-  factory Disabled.fromJson(Map<String, dynamic> json) => Disabled();
-}
-@actual.Freezed(fromJson: false)
-class Encoder {
-  Encoder();
-  factory Encoder.fromJson(Map<String, dynamic> json) => Encoder();
-}
-@actual.Freezed(fromJson: true, toJson: true)
-class Explicit {
-  Explicit();
-  factory Explicit.fromJson(Map<String, dynamic> json) => Explicit();
-}
-@actual.freezed
-class Block {
-  Block();
-  factory Block.fromJson(Map<String, dynamic> json) { return Block(); }
-}
-class Freezed { const Freezed(); }
-@Freezed()
-class HomonymJson {
-  HomonymJson();
-  factory HomonymJson.fromJson(Map<String, dynamic> json) => HomonymJson();
-}
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:app/json.dart';
-void main() { print([JsonModel(), Disabled(), Encoder(), Explicit(), Block(), HomonymJson()]); }
-''');
+      workspace.copyFixture(
+        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
+        'lib/json.g.dart',
+      );
+      workspace.copyFixture(
+        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
+        'lib/json.dart',
+      );
+      workspace.copyFixture(
+        'runner/freezed_schema/json_generation_switches_follow_annotation_identity',
+        'bin/main.dart',
+      );
       final result = await analyze();
       expect(result.analysisWarnings, isEmpty);
       final messages = result.findings.map((f) => f.message);

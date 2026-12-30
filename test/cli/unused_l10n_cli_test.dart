@@ -8,56 +8,40 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:kareki/kareki.dart';
-import 'package:kareki/src/cli/cli.dart';
 import 'package:kareki/src/doctor/doctor_finding.dart';
 import 'package:kareki/src/doctor/doctor_runner.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import '../support/cli_harness.dart';
 import '../support/l10n_workspace.dart';
 import '../support/test_workspace.dart';
 
-typedef _CliResult = ({int exitCode, String stdout, String stderr});
-
 void main() {
   late TestWorkspace workspace;
+  late Directory kernelDirectory;
+  late String kernelPath;
+
+  setUpAll(() async {
+    kernelDirectory = Directory.systemTemp.createTempSync('kareki_cli_kernel_');
+    kernelPath = await compileCliKernel(kernelDirectory);
+  });
+  tearDownAll(() => kernelDirectory.deleteSync(recursive: true));
+
   setUp(() {
     workspace = TestWorkspace.create('kareki_l10n_cli_');
     writeL10n(workspace);
   });
   tearDown(() => workspace.dispose());
 
-  Future<_CliResult> run(List<String> arguments) async {
-    final process = await Process.start(Platform.resolvedExecutable, [
-      '--packages=${p.join(Directory.current.path, '.dart_tool', 'package_config.json')}',
-      p.join(Directory.current.path, 'bin', 'kareki.dart'),
-      ...arguments,
-    ], workingDirectory: workspace.path);
-    // Stop subprocesses before the workspace teardown, including on timeout.
-    addTearDown(() async {
-      process.kill();
-      await process.exitCode;
-    });
-    final stdout = process.stdout.transform(utf8.decoder).join();
-    final stderr = process.stderr.transform(utf8.decoder).join();
-    final exitCode = await process.exitCode;
-    return (exitCode: exitCode, stdout: await stdout, stderr: await stderr);
-  }
+  Future<CliResult> run(List<String> arguments) => runCliProcess(
+    arguments,
+    workingDirectory: workspace.path,
+    kernelPath: kernelPath,
+  );
 
-  Future<_CliResult> runInProcess(List<String> arguments) async {
-    final output = _BufferStdout();
-    final errors = _BufferStdout();
-    final code = await IOOverrides.runZoned(
-      () => runCli(arguments, workingDirectory: workspace.path),
-      stdout: () => output,
-      stderr: () => errors,
-    );
-    return (
-      exitCode: code,
-      stdout: output.buffer.toString(),
-      stderr: errors.buffer.toString(),
-    );
-  }
+  Future<CliResult> runInProcess(List<String> arguments) =>
+      runCliInProcess(arguments, workingDirectory: workspace.path);
 
   test('rule filtering, JSON locations and CLI exit codes 0/1', () async {
     final result = await run(['--rule', 'unused_l10n', '--format', 'json']);
@@ -67,7 +51,7 @@ void main() {
     expect(findings, hasLength(2));
     expect(findings.map((f) => f['ruleId']).toSet(), {'unused_l10n'});
     expect(findings.map((f) => f['file']).toSet(), {'lib/l10n/app_en.arb'});
-    final text = await run(['--rule', 'unused_l10n']);
+    final text = await runInProcess(['--rule', 'unused_l10n']);
     expect(text.stdout, contains('[unused_l10n] lib/l10n/app_en.arb:1:'));
     workspace.write('kareki-config.yaml', 'exclude:\n  names: [used, dead]\n');
     expect((await run(['--rule', 'unused_l10n'])).exitCode, 0);
@@ -78,10 +62,9 @@ void main() {
       workspace,
       messages: const {r'$cardTitle': 'Title', r'card$Dead': 'Dead'},
     );
-    workspace.write(
+    workspace.copyFixture(
+      'cli/unused_l10n_cli/accepts_arb_keys_starting_with_or_containing',
       'lib/main.dart',
-      "import 'l10n/app_localizations.dart';\n"
-          r'void main() { print(AppLocalizations.of(Object()).$cardTitle); }',
     );
     final result = await runInProcess([
       '--rule',
@@ -114,9 +97,9 @@ void main() {
       ])).exitCode,
       0,
     );
-    workspace.write(
+    workspace.copyFixture(
+      'cli/unused_l10n_cli/baseline_suppresses_keys_and_doctor_detects_stale',
       'lib/main.dart',
-      "import 'l10n/app_localizations.dart';\nvoid main() { print(AppLocalizations.of(Object()).used); }",
     );
     workspace.write('kareki-config.yaml', 'baseline: baseline.json\n');
     final doctor = await DoctorRunner().run(
@@ -234,9 +217,9 @@ void main() {
   );
 
   test('unknown key usage cannot create or overwrite a baseline', () async {
-    workspace.write(
+    workspace.copyFixture(
+      'cli/unused_l10n_cli/unknown_key_usage_cannot_create_or_overwrite_a_baseline',
       'lib/main.dart',
-      "import 'l10n/app_localizations.dart';\nvoid main() { final value = AppLocalizations.of(Object()); print(value.used); print(value); }",
     );
     const original = '{"version":1,"findings":[]}\n';
     workspace.write('baseline.json', original);
@@ -295,9 +278,9 @@ void main() {
 
   test('doctor skips semantic cleanup after uncertain l10n access', () async {
     workspace.write('kareki-config.yaml', 'exclude:\n  names: [ghost]\n');
-    workspace.write(
+    workspace.copyFixture(
+      'cli/unused_l10n_cli/doctor_skips_semantic_cleanup_after_uncertain_l10n',
       'lib/main.dart',
-      'void main() { dynamic value = Object(); print(value.used); }',
     );
     final result = await run(['doctor', '--format', 'json']);
     expect(result.exitCode, 2, reason: result.stderr);
@@ -307,7 +290,10 @@ void main() {
   test(
     'doctor distinguishes live declaration-name exclusions from stale names',
     () async {
-      workspace.write('lib/api.dart', 'void deadFunction() {}');
+      workspace.copyFixture(
+        'cli/unused_l10n_cli/doctor_distinguishes_live_declaration_name_exclusions',
+        'lib/api.dart',
+      );
       workspace.write(
         'kareki-config.yaml',
         'exclude:\n  names: [deadFunction, ghost]\n',
@@ -326,26 +312,4 @@ void main() {
       );
     },
   );
-}
-
-// Only the text-writing surface used by the CLI is supported. Unexpected I/O
-// operations throw through noSuchMethod instead of silently losing output.
-class _BufferStdout implements Stdout {
-  final buffer = StringBuffer();
-
-  @override
-  void write(Object? object) => buffer.write(object);
-
-  @override
-  void writeln([Object? object = '']) => buffer.writeln(object);
-
-  @override
-  void writeAll(Iterable<Object?> objects, [String separator = '']) =>
-      buffer.writeAll(objects, separator);
-
-  @override
-  void writeCharCode(int charCode) => buffer.writeCharCode(charCode);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
