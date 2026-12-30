@@ -31,13 +31,15 @@ void main() {
         );
         expect(executable.exitCode, result.exitCode);
         expect(executable.stdout, result.stdout);
-        final relativeInput = p.relative(
-          p.join(workspace.path, 'l10n.yaml'),
-          from: Directory.current.path,
+        // source_span uses prettyUri: the diagnostic may display either
+        // a relative or absolute path, depending on the actual VM cwd.
+        final displayedInput = p.prettyUri(
+          File(p.join(workspace.path, 'l10n.yaml')).uri,
         );
+        expect(result.stderr, contains('of $displayedInput:'));
         expect(
           executable.stderr,
-          result.stderr.replaceAll(relativeInput, 'l10n.yaml'),
+          result.stderr.replaceFirst('of $displayedInput:', 'of l10n.yaml:'),
         );
       }
       expect(result.exitCode, 2, reason: result.stderr);
