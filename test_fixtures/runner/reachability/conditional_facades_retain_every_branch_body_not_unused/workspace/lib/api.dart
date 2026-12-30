@@ -1,0 +1,1 @@
+export 'stub.dart' if (custom.target == 'browser') 'browser.dart';

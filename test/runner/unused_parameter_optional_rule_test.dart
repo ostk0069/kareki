@@ -1,17 +1,19 @@
-import 'package:kareki/src/config/kareki_config.dart';
 import 'package:kareki/src/model/finding.dart';
-import 'package:kareki/src/runner.dart';
 import 'package:test/test.dart';
 
-import '../support/test_workspace.dart';
+import '../support/shared_fixture_scans.dart';
 
 void main() {
+  final scans = SharedFixtureScans(
+    'unused_parameter_optional',
+    rules: {
+      'default': null,
+      'filtered': {RuleId.unusedElement, RuleId.unusedFile},
+    },
+  );
   group('unused_parameter_optional', () {
     test('flags never-passed parameters and skips exemptions', () async {
-      final root = fixturePath('unused_parameter_optional');
-      final result = await KarekiRunner().run(
-        RunRequest(rootPath: root, config: KarekiConfig.load(root)),
-      );
+      final result = await scans.result('default');
       final messages = result.findings
           .where((finding) => finding.ruleId == RuleId.unusedParameterOptional)
           .map((finding) => finding.message);
@@ -48,14 +50,7 @@ void main() {
     });
 
     test('can be disabled by the rule filter', () async {
-      final root = fixturePath('unused_parameter_optional');
-      final result = await KarekiRunner().run(
-        RunRequest(
-          rootPath: root,
-          config: KarekiConfig.load(root),
-          enabledRules: {RuleId.unusedElement, RuleId.unusedFile},
-        ),
-      );
+      final result = await scans.result('filtered');
 
       expect(
         result.findings.any(

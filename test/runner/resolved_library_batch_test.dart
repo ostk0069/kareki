@@ -11,22 +11,9 @@ import '../support/test_workspace.dart';
 void main() {
   late TestWorkspace workspace;
   setUp(() {
-    workspace = TestWorkspace.create('kareki_library_batch_');
-    workspace.writePubspec();
-    workspace.write('lib/api.dart', '''
-part 'first.dart';
-part 'second.dart';
-void main() { first(); }
-''');
-    workspace.write('lib/first.dart', '''
-part of 'api.dart';
-void first() { second(option: 1); }
-''');
-    workspace.write('lib/second.dart', '''
-part of 'api.dart';
-void second({int option = 0, int unused = 0}) { print(option + unused); }
-void dead() {}
-''');
+    workspace = TestWorkspace.fromFixture(
+      'runner/resolved_library_batch/setup',
+    );
   });
   tearDown(() => workspace.dispose());
 
@@ -82,9 +69,8 @@ void dead() {}
   );
 
   test('errors in sibling parts still fail the entire analysis', () async {
-    workspace.write(
-      'lib/second.dart',
-      "part of 'api.dart';\nvoid second({int option = 0}) { missing(); }\n",
+    workspace.applyFixture(
+      'runner/resolved_library_batch/errors_in_sibling_parts_still_fail_the_entire_analysis',
     );
     await expectLater(
       resolve([
@@ -105,9 +91,8 @@ void dead() {}
   test(
     'units outside the collected scope do not add references or errors',
     () async {
-      workspace.write(
-        'lib/api.dart',
-        "part 'first.dart';\npart 'second.dart';\nvoid main() { first(); missing(); }\n",
+      workspace.applyFixture(
+        'runner/resolved_library_batch/units_outside_the_collected_scope_do_not_add_references',
       );
       final result = await resolve([
         collect('first.dart'),
@@ -138,17 +123,15 @@ void dead() {}
   });
 
   test('orphan parts keep unit-level resolution and error checking', () async {
-    workspace.write('lib/api.dart', 'void main() {}\n');
-    workspace.write(
-      'lib/first.dart',
-      "part of 'api.dart';\nvoid orphan() {}\n",
+    workspace.applyFixture(
+      'runner/resolved_library_batch/orphan_parts_keep_unit_level_resolution_and_error',
     );
     final result = await resolve([collect('first.dart'), collect('api.dart')]);
     expect(result.reachable.map((d) => d.name), ['main']);
     expect(result.warnings, isEmpty);
-    workspace.write(
-      'lib/first.dart',
-      "part of 'api.dart';\nvoid orphan() { missing(); }\n",
+    workspace.applyFixture(
+      'runner/resolved_library_batch/orphan_parts_keep_unit_level_resolution_and_error',
+      variant: 'edit_2',
     );
     await expectLater(
       resolve([collect('first.dart'), collect('api.dart')]),
@@ -165,17 +148,16 @@ void dead() {}
   test(
     'a part with nested options retains references in its owning context',
     () async {
-      workspace.write(
-        'lib/api.dart',
-        "part 'nested/part.dart';\nvoid main() { first(); }\n",
+      workspace.applyFixture(
+        'runner/resolved_library_batch/a_part_with_nested_options_retains_references_in_its',
       );
       workspace.write(
         'lib/nested/analysis_options.yaml',
         'analyzer:\n  exclude: [part.dart]\n',
       );
-      workspace.write(
-        'lib/nested/part.dart',
-        "part of '../api.dart';\nvoid first() {}\n",
+      workspace.applyFixture(
+        'runner/resolved_library_batch/a_part_with_nested_options_retains_references_in_its',
+        variant: 'step_02',
       );
       final result = await resolve([
         collect('api.dart'),

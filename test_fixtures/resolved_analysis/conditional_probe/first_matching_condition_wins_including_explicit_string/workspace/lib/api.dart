@@ -1,0 +1,1 @@
+import 'stub.dart' if (flavor == 'blue') 'io.dart' if (other) 'web.dart'; void run() => platform();

@@ -8,10 +8,7 @@ void main() {
   setUp(() {
     workspace = TestWorkspace.create('kareki_scripts_');
     workspace.writePubspec(name: 'app', dependencies: {'args', 'path'});
-    workspace.write('lib/api.dart', '''
-void used({String? token}) => print(token);
-void unused() {}
-''');
+    workspace.applyFixture('runner/script_sources/setup');
   });
   tearDown(() => workspace.dispose());
 
@@ -66,11 +63,9 @@ void main() { print(ArgParser()); used(token: 'release'); }
   }
 
   test('tool helpers are not automatically rooted', () async {
-    workspace.write(
-      'tool/helper.dart',
-      "import 'package:app/api.dart';\nvoid helper() => used();",
+    workspace.applyFixture(
+      'runner/script_sources/tool_helpers_are_not_automatically_rooted',
     );
-    workspace.write('release.dart', 'void main() {}');
     final result = await analyze();
     expect(result.findings.map((f) => f.message), contains(contains("'used'")));
     expect(
@@ -82,14 +77,9 @@ void main() { print(ArgParser()); used(token: 'release'); }
   test(
     'ordinary hidden source directories still contribute references',
     () async {
-      workspace.write('release.dart', '''
-import 'tool/.internal/helper.dart';
-void main() => helper();
-''');
-      workspace.write('tool/.internal/helper.dart', '''
-import 'package:app/api.dart';
-void helper() => used(token: 'provided');
-''');
+      workspace.applyFixture(
+        'runner/script_sources/ordinary_hidden_source_directories_still_contribute',
+      );
       final result = await analyze();
       expect(result.filesAnalyzed, 3);
       expect(result.analysisWarnings, isEmpty);
@@ -120,14 +110,16 @@ environment:
 dependencies:
   args: any
 ''');
-    workspace.write(
-      'tools/child/release.dart',
-      "import 'package:args/args.dart';\nvoid main() => print(ArgParser());",
+    workspace.applyFixture(
+      'runner/script_sources/prunes_build_caches_and_respects_nested_package',
     );
     for (final dir in ['tool/build', 'tools/.dart_tool', 'tool/.git']) {
       workspace.write('$dir/ignored.dart', 'not valid Dart code');
     }
-    workspace.write('release.dart', 'void main() {}');
+    workspace.applyFixture(
+      'runner/script_sources/prunes_build_caches_and_respects_nested_package',
+      variant: 'step_02',
+    );
     final result = await analyze();
     expect(result.filesAnalyzed, 3);
     expect(result.packagesAnalyzed, 2);

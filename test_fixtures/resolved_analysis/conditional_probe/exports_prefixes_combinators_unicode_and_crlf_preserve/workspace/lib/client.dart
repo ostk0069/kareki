@@ -1,0 +1,1 @@
+import 'api.dart' as chosen; void run() => chosen.platform();

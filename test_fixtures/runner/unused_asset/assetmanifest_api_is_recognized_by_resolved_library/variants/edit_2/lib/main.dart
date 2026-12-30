@@ -1,0 +1,1 @@
+class AssetManifest { static void loadFromAssetBundle(Object bundle) {} } void main() { AssetManifest.loadFromAssetBundle(Object()); }

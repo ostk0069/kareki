@@ -3,6 +3,7 @@ include: package:very_good_analysis/analysis_options.yaml
 analyzer:
   exclude:
     - test/fixtures/**
+    - test_fixtures/**
     - example/**
 
 linter:

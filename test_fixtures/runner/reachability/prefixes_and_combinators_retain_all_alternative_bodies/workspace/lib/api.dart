@@ -1,0 +1,1 @@
+import 'stub.dart' if (custom.flavor) 'other.dart' as selected show platform; void run() => selected.platform();

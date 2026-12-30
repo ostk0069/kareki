@@ -40,53 +40,43 @@ void main() {
     );
   });
 
-  test(
-    'invalid l10n YAML fails even a syntax-only run with its path',
-    () async {
-      workspace.write(
-        'pubspec.yaml',
-        'name: app\nflutter:\n  generate: true\n',
-      );
-      workspace.write('l10n.yaml', 'arb-dir: [\n');
-      workspace.write('bin/main.dart', 'void main() {}');
-      await expectLater(
-        KarekiRunner().run(
-          RunRequest(
-            rootPath: workspace.path,
-            config: KarekiConfig.defaults(),
-            enabledRules: {'unused_parameter'},
-          ),
+  test('invalid l10n YAML fails even a syntax-only run with its path', () async {
+    workspace.write('pubspec.yaml', 'name: app\nflutter:\n  generate: true\n');
+    workspace.write('l10n.yaml', 'arb-dir: [\n');
+    workspace.applyFixture(
+      'runner/source_resilience/invalid_l10n_yaml_fails_even_a_syntax_only_run_with_its',
+    );
+    await expectLater(
+      KarekiRunner().run(
+        RunRequest(
+          rootPath: workspace.path,
+          config: KarekiConfig.defaults(),
+          enabledRules: {'unused_parameter'},
         ),
-        throwsA(
-          isA<ResolvedAnalysisException>().having(
-            (error) => error.diagnostics.join('\n'),
-            'diagnostic',
-            allOf(contains('l10n.yaml'), contains('Expected node content')),
-          ),
+      ),
+      throwsA(
+        isA<ResolvedAnalysisException>().having(
+          (error) => error.diagnostics.join('\n'),
+          'diagnostic',
+          allOf(contains('l10n.yaml'), contains('Expected node content')),
         ),
-      );
-    },
-  );
+      ),
+    );
+  });
 
-  test(
-    'an incomplete source fails without returning partial findings',
-    () async {
-      workspace.write('lib/broken.dart', '''
-class Broken {
-  void unfinished(
-''');
-      workspace.write('lib/api.dart', 'class KnownUnused {}\n');
-      workspace.write('bin/main.dart', 'void main() {}\n');
+  test('an incomplete source fails without returning partial findings', () async {
+    workspace.applyFixture(
+      'runner/source_resilience/an_incomplete_source_fails_without_returning_partial',
+    );
 
-      await expectLater(
-        KarekiRunner().run(
-          RunRequest(
-            rootPath: workspace.path,
-            config: KarekiConfig.load(workspace.path),
-          ),
+    await expectLater(
+      KarekiRunner().run(
+        RunRequest(
+          rootPath: workspace.path,
+          config: KarekiConfig.load(workspace.path),
         ),
-        throwsA(isA<ResolvedAnalysisException>()),
-      );
-    },
-  );
+      ),
+      throwsA(isA<ResolvedAnalysisException>()),
+    );
+  });
 }

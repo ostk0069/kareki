@@ -1,0 +1,1 @@
+import 'package:flutter/src/services/asset_manifest.dart'; void main() { AssetManifest.loadFromAssetBundle(Object()); }

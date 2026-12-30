@@ -3,17 +3,19 @@ import 'package:kareki/src/model/finding.dart';
 import 'package:kareki/src/runner.dart';
 import 'package:test/test.dart';
 
+import '../support/shared_fixture_scans.dart';
 import '../support/test_workspace.dart';
 
 void main() {
   group('workspace analysis', () {
+    final singlePackage = SharedFixtureScans(
+      'single_package',
+      rules: {'default': null},
+    );
     test(
       'single package detects unused elements, files, and dependencies',
       () async {
-        final root = fixturePath('single_package');
-        final result = await KarekiRunner().run(
-          RunRequest(rootPath: root, config: KarekiConfig.load(root)),
-        );
+        final result = await singlePackage.result('default');
 
         expect(result.packagesAnalyzed, 1);
         expect(result.filesAnalyzed, greaterThan(0));
@@ -51,10 +53,7 @@ void main() {
     );
 
     test('used symbols are not flagged', () async {
-      final root = fixturePath('single_package');
-      final result = await KarekiRunner().run(
-        RunRequest(rootPath: root, config: KarekiConfig.load(root)),
-      );
+      final result = await singlePackage.result('default');
       final flaggedNames = result.findings
           .where((finding) => finding.ruleId == RuleId.unusedElement)
           .map((finding) => finding.message);

@@ -19,30 +19,9 @@ void main() {
   test(
     'conditional directives and parts do not produce false positives',
     () async {
-      workspace.write('lib/api.dart', '''
-import 'stub.dart' if (dart.library.html) 'browser.dart';
-export 'package:meta/meta.dart'
-    if (dart.library.io) 'package:collection/collection.dart';
-part 'src/api_part.dart';
-
-String platformName() => platformNameImpl;
-''');
-      workspace.write('lib/stub.dart', '''
-const platformNameImpl = 'stub';
-''');
-      workspace.write('lib/browser.dart', '''
-const platformNameImpl = 'browser';
-''');
-      workspace.write('lib/src/api_part.dart', '''
-part of '../api.dart';
-
-String partValue() => 'part';
-''');
-      workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-
-void main() => print(platformName());
-''');
+      workspace.applyFixture(
+        'runner/directive_resolution/conditional_directives_and_parts_do_not_produce_false',
+      );
 
       final result = await KarekiRunner().run(
         RunRequest(

@@ -31,26 +31,9 @@ resolution: workspace
   tearDown(() => workspace.dispose());
 
   test('primary constructors participate in all applicable rules', () async {
-    workspace.write('app/lib/api.dart', '''
-class Point.named(final int usedField, final int unusedField, int unusedInput) {
-  int read() => usedField;
-}
-
-enum Status({int? code, int? unusedCode}) {
-  active(code: 1),
-  inactive();
-}
-
-Point makePoint() => Point.named(1, 2, 3);
-''');
-    workspace.write('app/bin/main.dart', '''
-import 'package:app/api.dart';
-
-void main() {
-  print(makePoint().read());
-  print(Status.active);
-}
-''');
+    workspace.applyFixture(
+      'runner/primary_constructor_rule/primary_constructors_participate_in_all_applicable_rules',
+    );
 
     configureTestPackages(workspace.path, languageVersion: testLanguageVersion);
     final analysis = KarekiRunner().run(

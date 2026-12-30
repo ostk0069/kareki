@@ -1,0 +1,1 @@
+class _Other { void _method() {} }

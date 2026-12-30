@@ -1,0 +1,1 @@
+int platform() => 1;

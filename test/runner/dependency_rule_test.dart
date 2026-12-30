@@ -14,7 +14,7 @@ void main() {
       dependencies: {'collection'},
       devDependencies: {'test'},
     );
-    workspace.write('bin/main.dart', 'void main() {}\n');
+    workspace.applyFixture('runner/dependency_rule/setup');
   });
 
   tearDown(() => workspace.dispose());

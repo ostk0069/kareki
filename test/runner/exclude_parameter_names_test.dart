@@ -16,25 +16,7 @@ version: 1
 exclude:
   parameter_names: [context]
 ''');
-    workspace.write('lib/api.dart', '''
-void render(Object context, Object contextValue, Object other) {
-  print(other);
-}
-
-void configure({Object? context, Object? contextValue, Object? neverPassed}) {
-  print(context);
-  print(contextValue);
-  print(neverPassed);
-}
-''');
-    workspace.write('bin/main.dart', '''
-import 'package:runner_fixture/api.dart';
-
-void main() {
-  render(Object(), Object(), Object());
-  configure();
-}
-''');
+    workspace.applyFixture('runner/exclude_parameter_names/setup');
   });
 
   tearDown(() => workspace.dispose());
@@ -44,16 +26,16 @@ void main() {
     expect(config.excludeParameterNames, {'context'});
 
     final runner = KarekiRunner();
-    final rawFindings = (await runner.run(
+    final variants = await runner.analyzeVariants([
       RunRequest(
         rootPath: workspace.path,
         config: config,
         disregardParameterNameExcludes: true,
       ),
-    )).findings;
-    final findings = (await runner.run(
       RunRequest(rootPath: workspace.path, config: config),
-    )).findings;
+    ]);
+    final rawFindings = variants[0].findings;
+    final findings = variants[1].findings;
 
     expect(
       rawFindings.any(

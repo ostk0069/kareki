@@ -1,0 +1,1 @@
+import 'stub.dart' if (dart.library.html) 'web.dart'; void run(final int value) => platform();

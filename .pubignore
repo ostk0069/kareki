@@ -3,6 +3,7 @@
 # trigger import warnings about deps that the fixture's own pubspec
 # declares.
 test/fixtures/
+test_fixtures/
 
 # Local implementation investigation notes are not package documentation.
 doc/design/

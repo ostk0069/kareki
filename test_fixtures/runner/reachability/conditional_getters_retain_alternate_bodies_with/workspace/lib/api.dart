@@ -1,0 +1,1 @@
+export 'stub.dart' if (dart.library.io) 'other.dart';

@@ -1,0 +1,1 @@
+bool stubUsed() => true; bool otherUsed() => false;

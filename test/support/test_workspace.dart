@@ -1,9 +1,14 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/features.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
+import 'package:test/test.dart';
+
+import 'test_fixture.dart';
+import 'test_package_config.dart';
+
+export 'test_package_config.dart';
 
 final String testLanguageVersion = Platform.version
     .split('.')
@@ -20,60 +25,22 @@ final bool supportsPrimaryConstructors =
         .isEnabled(Feature.primary_constructors);
 
 String fixturePath(String name) {
-  final root = p.join(Directory.current.path, 'test', 'fixtures', name);
-  configureTestPackages(root);
-  return root;
+  final workspace = materializeFixture(name);
+  addTearDown(workspace.dispose);
+  return workspace.path;
 }
 
-/// Bootstrap synthetic test packages without fetching their deliberately fake
-/// dependency declarations. Imports resolve to real installed test dependencies
-/// or to the explicitly scaffolded local packages, never to production stubs.
-void configureTestPackages(String root, {String languageVersion = '3.10'}) {
-  final ownConfig = File(
-    p.join(Directory.current.path, '.dart_tool', 'package_config.json'),
-  );
-  final entries = <String, Map<String, Object?>>{};
-  final installed =
-      jsonDecode(ownConfig.readAsStringSync()) as Map<String, dynamic>;
-  for (final entry
-      in (installed['packages'] as List).cast<Map<String, dynamic>>()) {
-    entries[entry['name'] as String] = {
-      ...entry,
-      'rootUri': ownConfig.uri.resolve(entry['rootUri'] as String).toString(),
-    };
-  }
-  for (final file in Directory(
-    root,
-  ).listSync(recursive: true).whereType<File>()) {
-    if (p.basename(file.path) != 'pubspec.yaml') continue;
-    final name = RegExp(
-      r'^name:\s*(\S+)',
-      multiLine: true,
-    ).firstMatch(file.readAsStringSync())?.group(1);
-    if (name == null) continue;
-    entries[name] = {
-      'name': name,
-      'rootUri': Uri.directory(
-        p.dirname(file.resolveSymbolicLinksSync()),
-      ).toString(),
-      'packageUri': 'lib/',
-      'languageVersion': languageVersion,
-    };
-  }
-  final target = File(p.join(root, '.dart_tool', 'package_config.json'));
-  final contents = jsonEncode({
-    'configVersion': 2,
-    'packages': entries.values.toList(),
-  });
-  if (target.existsSync() && target.readAsStringSync() == contents) return;
-  target.parent.createSync(recursive: true);
-  final temporary = target.parent.createTempSync('kareki_package_config_');
+/// Copy a legacy package fixture into a private, resolved sandbox.
+TestWorkspace materializeFixture(String name) {
+  final root = p.join(Directory.current.path, 'test', 'fixtures', name);
+  final workspace = TestWorkspace.create('kareki_fixture_');
   try {
-    File(p.join(temporary.path, 'package_config.json'))
-      ..writeAsStringSync(contents)
-      ..renameSync(target.path);
-  } finally {
-    temporary.deleteSync(recursive: true);
+    copyFixtureDirectory(Directory(root), workspace.directory);
+    configureTestPackages(workspace.path);
+    return workspace;
+  } catch (_) {
+    workspace.dispose();
+    rethrow;
   }
 }
 
@@ -90,6 +57,26 @@ class TestWorkspace {
         ),
       )..bootstrap = bootstrap;
 
+  /// Materialize an independent workspace before creating package_config.json.
+  /// A variant overlays files once, before analysis begins.
+  factory TestWorkspace.fromFixture(String caseId, {String? variant}) {
+    final workspace = TestWorkspace.create('kareki_fixture_');
+    try {
+      copyFixtureDirectory(fixtureDirectory(caseId), workspace.directory);
+      if (variant != null) {
+        copyFixtureDirectory(
+          fixtureDirectory(caseId, variant: variant),
+          workspace.directory,
+        );
+      }
+      configureTestPackages(workspace.path);
+      return workspace;
+    } catch (_) {
+      workspace.dispose();
+      rethrow;
+    }
+  }
+
   final Directory directory;
   bool bootstrap = true;
 
@@ -102,6 +89,17 @@ class TestWorkspace {
     if (bootstrap && p.basename(relativePath) == 'pubspec.yaml') {
       configureTestPackages(path);
     }
+  }
+
+  /// Apply an entire fixture or named overlay to an existing sandbox.
+  /// Use this only when the test shares setup or deliberately changes files
+  /// between analyses. A manifest change is bootstrapped once, after copying.
+  void applyFixture(String caseId, {String? variant}) {
+    final copiedPubspec = copyFixtureDirectory(
+      fixtureDirectory(caseId, variant: variant),
+      directory,
+    );
+    if (bootstrap && copiedPubspec) configureTestPackages(path);
   }
 
   void writePubspec({
