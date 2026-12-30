@@ -18,6 +18,7 @@ import 'package:kareki/src/model/declaration.dart';
 import 'package:kareki/src/model/localization_usage.dart';
 import 'package:kareki/src/parser/declaration_collector.dart';
 import 'package:kareki/src/preset/preset_registry.dart';
+import 'package:kareki/src/reachability/analysis_work.dart';
 import 'package:kareki/src/reachability/external_decoder_models.dart';
 import 'package:kareki/src/reachability/json_value_origins.dart';
 import 'package:path/path.dart' as p;
@@ -142,6 +143,7 @@ class ResolvedReachability {
     AnalysisContextCollection? collection;
     var resolving = 'analysis contexts';
     try {
+      recordAnalysisWork(AnalysisWork.createAnalysisContexts);
       collection = AnalysisContextCollection(
         sdkPath: sdkPath == null ? null : p.normalize(p.absolute(sdkPath)),
         includedPaths: packageRoots.values

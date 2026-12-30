@@ -45,6 +45,8 @@ import 'package:kareki/src/parser/declaration_collector.dart'
 import 'package:kareki/src/preset/builtin_presets.dart' deferred as coverage14;
 import 'package:kareki/src/preset/preset.dart' deferred as coverage15;
 import 'package:kareki/src/preset/preset_registry.dart' deferred as coverage16;
+import 'package:kareki/src/reachability/analysis_work.dart'
+    deferred as coverage41;
 import 'package:kareki/src/reachability/external_decoder_models.dart'
     deferred as coverage24;
 import 'package:kareki/src/reachability/json_value_origins.dart'
@@ -94,6 +96,7 @@ void main() {
     );
 
     await Future.wait([
+      coverage41.loadLibrary(),
       coverage40.loadLibrary(),
       coverage36.loadLibrary(),
       coverage37.loadLibrary(),

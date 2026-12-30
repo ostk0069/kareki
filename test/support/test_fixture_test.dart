@@ -25,7 +25,7 @@ void main() {
 
       final entry = File(p.join(first.path, 'bin', 'main.dart'));
       expect(entry.readAsBytesSync(), sourceBytes);
-      first.write('bin/main.dart', 'void main() {}');
+      first.write('bin/main.dart', '${original.readAsStringSync()}\n// edited');
       expect(original.readAsBytesSync(), sourceBytes);
       expect(
         File(p.join(second.path, 'bin', 'main.dart')).readAsBytesSync(),

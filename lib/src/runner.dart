@@ -17,6 +17,7 @@ import 'package:kareki/src/model/localization_usage.dart';
 import 'package:kareki/src/model/package_info.dart';
 import 'package:kareki/src/parser/declaration_collector.dart';
 import 'package:kareki/src/preset/preset_registry.dart';
+import 'package:kareki/src/reachability/analysis_work.dart';
 import 'package:kareki/src/reachability/resolved_reachability.dart';
 import 'package:kareki/src/reachability/unused_file_detector.dart';
 import 'package:kareki/src/workspace/dart_source_files.dart';
@@ -239,6 +240,7 @@ class KarekiRunner {
     required bool trackL10n,
     required bool trackUnusedAssets,
   }) {
+    recordAnalysisWork(AnalysisWork.prepareWorkspace);
     final workspaceLoader = WorkspaceLoader(rootPath: request.rootPath);
     final allPackages = workspaceLoader.load(
       include: request.config.includePackages,

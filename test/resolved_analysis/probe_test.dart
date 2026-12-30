@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -106,7 +107,7 @@ void main() {
         final getter = fixture.declaration(snapshot, 'alpha', 'Props.value');
         final setter = fixture.declaration(snapshot, 'alpha', 'Props.value=');
         for (final expression in ['value +=', 'value++;', 'value; // prefix']) {
-          final offset = _app.indexOf(expression);
+          final offset = fixture.appSource.indexOf(expression);
           expect(offset, greaterThanOrEqualTo(0));
           final targets = snapshot.references
               .where((r) => r.path == fixture.appPath && r.offset == offset)
@@ -132,12 +133,12 @@ void main() {
         final localCall = snapshot.references.singleWhere(
           (r) =>
               r.path == fixture.appPath &&
-              r.offset == _app.indexOf('save();\n}'),
+              r.offset == fixture.appSource.indexOf('save();\n}'),
         );
         final local = localCall.target;
         expect(local, isNotNull);
         expect(local!.unitPath, fixture.appPath);
-        expect(local.offset, _app.indexOf('save() {}'));
+        expect(local.offset, fixture.appSource.indexOf('save() {}'));
         final calls = snapshot.references.where(
           (r) => r.path == fixture.appPath && r.spelling == 'save',
         );
@@ -169,7 +170,7 @@ void main() {
         final call = snapshot.references.singleWhere(
           (r) =>
               r.path == fixture.appPath &&
-              r.offset == _app.indexOf('save(); // virtual'),
+              r.offset == fixture.appSource.indexOf('save(); // virtual'),
         );
         expect(call.target, contract);
         expect(call.target, isNot(implementation));
@@ -197,13 +198,9 @@ void main() {
   test('dynamic and invalid references remain explicitly unresolved', () async {
     final fixture = _Fixture(sharedConfig: true);
     addTearDown(fixture.dispose);
-    fixture.workspace.write('packages/app/lib/unresolved.dart', '''
-import 'package:missing/missing.dart';
-void unknown(dynamic object) {
-  object.save();
-  missingFunction();
-}
-''');
+    fixture.workspace.applyFixture(
+      'resolved_analysis/probe/unresolved_references',
+    );
     final file = fixture.path('app', 'lib/unresolved.dart');
     final snapshot = await fixture.resolve(extraFiles: [file]);
     expect(snapshot.diagnostics.any((d) => d.severity == 'ERROR'), isTrue);
@@ -223,9 +220,7 @@ void unknown(dynamic object) {
     () async {
       final fixture = _Fixture(sharedConfig: true);
       addTearDown(fixture.dispose);
-      fixture.workspace.write('packages/app/lib/dynamic.dart', '''
-void invokeDynamic(dynamic object) => object.save();
-''');
+      fixture.workspace.applyFixture('resolved_analysis/probe/dynamic_call');
       final file = fixture.path('app', 'lib/dynamic.dart');
       final snapshot = await fixture.resolve(extraFiles: [file]);
       expect(snapshot.diagnostics.where((d) => d.severity == 'ERROR'), isEmpty);
@@ -241,7 +236,7 @@ void invokeDynamic(dynamic object) => object.save();
   test('syntax errors are visible while valid units still resolve', () async {
     final fixture = _Fixture(sharedConfig: true);
     addTearDown(fixture.dispose);
-    fixture.workspace.write('packages/app/lib/broken.dart', 'class Broken {');
+    fixture.workspace.applyFixture('resolved_analysis/probe/syntax_error');
     final file = fixture.path('app', 'lib/broken.dart');
     final snapshot = await fixture.resolve(extraFiles: [file]);
     expect(
@@ -267,7 +262,9 @@ void invokeDynamic(dynamic object) => object.save();
         isTrue,
       );
       final call = snapshot.references.singleWhere(
-        (r) => r.path == fixture.appPath && r.offset == _app.indexOf('save();'),
+        (r) =>
+            r.path == fixture.appPath &&
+            r.offset == fixture.appSource.indexOf('save();'),
       );
       expect(call.target, isNull);
     },
@@ -323,16 +320,6 @@ ${name == 'app' ? 'dependencies:\n  alpha:\n    path: ../alpha\n  beta:\n    pat
       }
     }
     workspace.applyFixture('resolved_analysis/probe/workspace_setup');
-    workspace.write('packages/alpha/lib/src/model.dart', _alpha);
-    workspace.applyFixture(
-      'resolved_analysis/probe/workspace_setup',
-      variant: 'step_02',
-    );
-    workspace.write('packages/app/bin/main.dart', _app);
-    workspace.applyFixture(
-      'resolved_analysis/probe/workspace_setup',
-      variant: 'step_03',
-    );
   }
 
   final bool sharedConfig;
@@ -343,6 +330,8 @@ ${name == 'app' ? 'dependencies:\n  alpha:\n    path: ../alpha\n  beta:\n    pat
       p.join(root, 'packages', package, relative);
 
   String get appPath => path('app', 'bin/main.dart');
+
+  String get appSource => File(appPath).readAsStringSync();
 
   Future<ProbeSnapshot> resolve({
     bool reverse = false,
@@ -379,68 +368,3 @@ ${name == 'app' ? 'dependencies:\n  alpha:\n    path: ../alpha\n  beta:\n    pat
 
   void dispose() => workspace.dispose();
 }
-
-const _alpha = '''
-part 'model_part.dart';
-void save() {}
-class Store {
-  Store();
-  Store.named();
-  void save() {}
-}
-class Unrelated {
-  void save() {}
-}
-class Box<T> {
-  T echo(T value) => value;
-}
-class Props {
-  int count = 0;
-  int get value => count;
-  set value(int next) { count = next; }
-}
-extension Tag on String {
-  String tag() => this;
-}
-abstract class Contract {
-  void save();
-}
-class Implementation implements Contract {
-  @override
-  void save() {}
-}
-''';
-
-const _app = '''
-import 'package:alpha/api.dart' as a;
-import 'package:alpha/api.dart' show Tag;
-import 'package:beta/api.dart' as b;
-void main() {
-  a.Store().save();
-  a.Store.named();
-  a.save();
-  b.Store? other;
-  print(other);
-  a.Box<int>().echo(1);
-  a.Box<String>().echo('text');
-  final props = a.Props();
-  props.count = 1;
-  print(props.count);
-  props.value = 2;
-  print(props.value);
-  props.value += 1;
-  props.value++;
-  ++props.value; // prefix
-  print(a.partValue());
-  print('text'.tag());
-  invoke(a.Implementation());
-  localShadow();
-}
-void invoke(a.Contract contract) {
-  contract.save(); // virtual
-}
-void localShadow() {
-  void save() {}
-  save();
-}
-''';
