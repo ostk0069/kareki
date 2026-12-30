@@ -26,16 +26,16 @@ exclude:
     expect(config.excludeParameterNames, {'context'});
 
     final runner = KarekiRunner();
-    final rawFindings = (await runner.run(
+    final variants = await runner.analyzeVariants([
       RunRequest(
         rootPath: workspace.path,
         config: config,
         disregardParameterNameExcludes: true,
       ),
-    )).findings;
-    final findings = (await runner.run(
       RunRequest(rootPath: workspace.path, config: config),
-    )).findings;
+    ]);
+    final rawFindings = variants[0].findings;
+    final findings = variants[1].findings;
 
     expect(
       rawFindings.any(

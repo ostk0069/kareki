@@ -2,17 +2,22 @@
 // once. Wired into CI so the example stays a faithful demo of every
 // detector kareki ships.
 //
-// Usage: dart run tool/verify_example.dart
+// Usage: dart run tool/verify_example.dart [absolute CLI kernel path]
 
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:kareki/kareki.dart';
+import 'package:kareki/src/model/finding.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  if (args.length > 1) {
+    stderr.writeln(
+      'Usage: dart run tool/verify_example.dart [CLI kernel path]',
+    );
+    exit(64);
+  }
   final result = await Process.run(Platform.resolvedExecutable, [
-    'run',
-    'bin/kareki.dart',
+    if (args.isEmpty) ...['run', 'bin/kareki.dart'] else args.single,
     '--root',
     'example',
     '--format',

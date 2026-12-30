@@ -8,15 +8,6 @@ import 'package:test/test.dart';
 
 const _lineLimit = 550;
 
-// Ratchet existing large test files down: a new test file may not exceed the
-// limit; an existing one may shrink but not grow.
-const _existingLargeFiles = {
-  'test/runner/resolved_reachability_test.dart': 1187,
-  'test/runner/resolved_arguments_test.dart': 904,
-  'test/runner/unused_asset_test.dart': 724,
-  'test/runner/resolved_external_callbacks_test.dart': 583,
-};
-
 Iterable<File> _testSources() => Directory('test')
     .listSync(recursive: true, followLinks: false)
     .whereType<File>()
@@ -91,23 +82,14 @@ void main() {
 
   test('test source files do not grow beyond the size budget', () {
     final violations = <String>[];
-    final stillLarge = <String>{};
     for (final file in _testSources()) {
       final path = p.posix.joinAll(p.split(file.path));
       final count = file.readAsLinesSync().length;
-      if (count <= _lineLimit) continue;
-      stillLarge.add(path);
-      final limit = _existingLargeFiles[path] ?? _lineLimit;
-      if (count > limit) {
-        violations.add('$path has $count lines (limit $limit); split it.');
+      if (count > _lineLimit) {
+        violations.add('$path has $count lines (limit $_lineLimit); split it.');
       }
     }
     expect(violations, isEmpty);
-    expect(
-      _existingLargeFiles.keys.toSet().difference(stillLarge),
-      isEmpty,
-      reason: 'Remove size exceptions after the file falls below the limit.',
-    );
   });
 
   test('Dart fixture inputs belong to a workspace or named variant', () {

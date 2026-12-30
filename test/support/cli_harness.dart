@@ -28,6 +28,16 @@ Future<CliResult> runCliInProcess(
   );
 }
 
+/// CI can compile the real CLI once before tests and reuse its immutable
+/// kernel. A configured but missing kernel is an error, not a silent fallback.
+String? configuredCliKernel() {
+  final path = Platform.environment['KAREKI_TEST_CLI_KERNEL'];
+  if (path != null && (!p.isAbsolute(path) || !File(path).existsSync())) {
+    throw StateError('Invalid KAREKI_TEST_CLI_KERNEL: $path');
+  }
+  return path;
+}
+
 /// Compile once per suite for cases that must use separate Dart VMs. The suite
 /// owns the output directory and removes it in tearDownAll.
 Future<String> compileCliKernel(Directory directory) async {
@@ -53,12 +63,13 @@ Future<CliResult> runCliProcess(
   String? kernelPath,
 }) async {
   final packageRoot = Directory.current.path;
+  final kernel = kernelPath ?? configuredCliKernel();
   final process = await Process.start(Platform.resolvedExecutable, [
-    if (kernelPath == null) ...[
+    if (kernel == null) ...[
       '--packages=${p.join(packageRoot, '.dart_tool', 'package_config.json')}',
       p.join(packageRoot, 'bin', 'kareki.dart'),
     ] else
-      kernelPath,
+      kernel,
     ...arguments,
   ], workingDirectory: workingDirectory);
   addTearDown(() async {

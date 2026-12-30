@@ -19,14 +19,21 @@ import '../support/test_workspace.dart';
 
 void main() {
   late TestWorkspace workspace;
-  late Directory kernelDirectory;
+  Directory? kernelDirectory;
   late String kernelPath;
 
   setUpAll(() async {
-    kernelDirectory = Directory.systemTemp.createTempSync('kareki_cli_kernel_');
-    kernelPath = await compileCliKernel(kernelDirectory);
+    final configured = configuredCliKernel();
+    if (configured != null) {
+      kernelPath = configured;
+    } else {
+      final directory = kernelDirectory = Directory.systemTemp.createTempSync(
+        'kareki_cli_kernel_',
+      );
+      kernelPath = await compileCliKernel(directory);
+    }
   });
-  tearDownAll(() => kernelDirectory.deleteSync(recursive: true));
+  tearDownAll(() => kernelDirectory?.deleteSync(recursive: true));
 
   setUp(() {
     workspace = TestWorkspace.create('kareki_l10n_cli_');

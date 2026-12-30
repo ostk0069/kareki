@@ -55,12 +55,17 @@ jobs:
       - name: Resolve l10n consumer fixtures
         run: dart pub get --directory test/fixtures/l10n_consumers --enforce-lockfile
 
+      - name: Compile CLI kernel
+        run: |
+          dart compile kernel bin/kareki.dart -o "$RUNNER_TEMP/kareki.dill"
+          echo "KAREKI_TEST_CLI_KERNEL=$RUNNER_TEMP/kareki.dill" >> "$GITHUB_ENV"
+
       - name: Run tests
         run: dart test
 
       - name: Smoke test the CLI
         # Just exercise the binary so build-only failures are caught.
-        run: dart run bin/kareki.dart --help
+        run: dart "$KAREKI_TEST_CLI_KERNEL" --help
 
       - name: Verify example/ exercises every rule
         # Runs kareki against the example package and asserts each rule
@@ -68,7 +73,7 @@ jobs:
         # out of sync with the detectors it's supposed to demonstrate.
         run: |
           (cd example && dart pub get)
-          dart run tool/verify_example.dart
+          dart run tool/verify_example.dart "$KAREKI_TEST_CLI_KERNEL"
 
   analyzer-boundaries:
     name: Analyzer (minimum 10.2.0)
@@ -99,6 +104,11 @@ jobs:
 
       - name: Resolve l10n consumer fixtures
         run: dart pub get --directory test/fixtures/l10n_consumers --enforce-lockfile
+
+      - name: Compile CLI kernel
+        run: |
+          dart compile kernel bin/kareki.dart -o "$RUNNER_TEMP/kareki.dill"
+          echo "KAREKI_TEST_CLI_KERNEL=$RUNNER_TEMP/kareki.dill" >> "$GITHUB_ENV"
 
       - name: Run tests
         run: dart test
@@ -140,16 +150,21 @@ jobs:
       - name: Resolve l10n consumer fixtures
         run: dart pub get --directory test/fixtures/l10n_consumers --enforce-lockfile
 
+      - name: Compile CLI kernel
+        run: |
+          dart compile kernel bin/kareki.dart -o "$RUNNER_TEMP/kareki.dill"
+          echo "KAREKI_TEST_CLI_KERNEL=$RUNNER_TEMP/kareki.dill" >> "$GITHUB_ENV"
+
       - name: Run tests with coverage
         run: dart run test --coverage-path=coverage/lcov.info
 
       - name: Smoke test the CLI
-        run: dart run bin/kareki.dart --help
+        run: dart "$KAREKI_TEST_CLI_KERNEL" --help
 
       - name: Verify example/ exercises every rule
         run: |
           (cd example && dart pub get)
-          dart run tool/verify_example.dart
+          dart run tool/verify_example.dart "$KAREKI_TEST_CLI_KERNEL"
 
       - uses: k1LoW/octocov-action@v1.5.2
         continue-on-error: true

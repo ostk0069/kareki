@@ -9,19 +9,15 @@ import '../support/test_workspace.dart';
 void main() {
   late TestWorkspace workspace;
 
-  Future<RunResult> analyze({
-    Set<String>? rules,
-    Set<String>? packages,
-    bool disregardIgnores = false,
-  }) => KarekiRunner().analyze(
-    RunRequest(
-      rootPath: workspace.path,
-      config: KarekiConfig.load(workspace.path),
-      enabledRules: rules ?? {RuleId.unusedElement, RuleId.testOnlyUsed},
-      includePackages: packages,
-      disregardFileLevelIgnores: disregardIgnores,
-    ),
-  );
+  Future<RunResult> analyze({Set<String>? rules, Set<String>? packages}) =>
+      KarekiRunner().analyze(
+        RunRequest(
+          rootPath: workspace.path,
+          config: KarekiConfig.load(workspace.path),
+          enabledRules: rules ?? {RuleId.unusedElement, RuleId.testOnlyUsed},
+          includePackages: packages,
+        ),
+      );
 
   List<String> unused(RunResult result) => result.findings
       .where((f) => f.ruleId == RuleId.unusedElement)
@@ -212,8 +208,22 @@ void main() {
         'lib/api.dart',
         '$directive\nenum Status { active, inactive }\n',
       );
-      expect(unused(await analyze()), isEmpty);
-      expect(unused(await analyze(disregardIgnores: true)), [
+      final config = KarekiConfig.load(workspace.path);
+      final variants = await KarekiRunner().analyzeVariants([
+        RunRequest(
+          rootPath: workspace.path,
+          config: config,
+          enabledRules: {RuleId.unusedElement, RuleId.testOnlyUsed},
+        ),
+        RunRequest(
+          rootPath: workspace.path,
+          config: config,
+          enabledRules: {RuleId.unusedElement, RuleId.testOnlyUsed},
+          disregardFileLevelIgnores: true,
+        ),
+      ]);
+      expect(unused(variants[0]), isEmpty);
+      expect(unused(variants[1]), [
         "Unused public enum value 'Status.inactive'.",
       ]);
     });

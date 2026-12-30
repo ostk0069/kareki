@@ -25,12 +25,23 @@ final bool supportsPrimaryConstructors =
         .isEnabled(Feature.primary_constructors);
 
 String fixturePath(String name) {
+  final workspace = materializeFixture(name);
+  addTearDown(workspace.dispose);
+  return workspace.path;
+}
+
+/// Copy a legacy package fixture into a private, resolved sandbox.
+TestWorkspace materializeFixture(String name) {
   final root = p.join(Directory.current.path, 'test', 'fixtures', name);
   final workspace = TestWorkspace.create('kareki_fixture_');
-  addTearDown(workspace.dispose);
-  copyFixtureDirectory(Directory(root), workspace.directory);
-  configureTestPackages(workspace.path);
-  return workspace.path;
+  try {
+    copyFixtureDirectory(Directory(root), workspace.directory);
+    configureTestPackages(workspace.path);
+    return workspace;
+  } catch (_) {
+    workspace.dispose();
+    rethrow;
+  }
 }
 
 /// Disposable on-disk workspace for runner integration tests.
